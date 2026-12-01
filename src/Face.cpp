@@ -778,11 +778,16 @@ namespace protean::Face
 			if (a_key.empty() || a_key == "-") {
 				return 0;
 			}
-			const auto bar = a_key.find('|');
+			const auto bar = a_key.rfind('|');
 			if (bar == std::string::npos) {
 				return 0;
 			}
-			const auto local = static_cast<RE::FormID>(std::stoul(a_key.substr(bar + 1), nullptr, 16));
+			RE::FormID local = 0;
+			try {
+				local = static_cast<RE::FormID>(std::stoul(a_key.substr(bar + 1), nullptr, 16));
+			} catch (...) {
+				return 0;
+			}
 			if (bar == 0) {
 				return local;  // a game-made form, kept as is
 			}
@@ -836,7 +841,9 @@ namespace protean::Face
 			logger::info("true face written to {}", path.string());
 		}
 
-		bool ReadTrueFile(const std::filesystem::path& a_path, Look& a_l)
+		// a_missing: how many forms the file names that this game can't find (a part dropped
+		// this way once took a modded face down to its mouth; 1.1.1 also split plugin names at spaces)
+		bool ReadTrueFile(const std::filesystem::path& a_path, Look& a_l, int* a_missing = nullptr)
 		{
 			std::ifstream in(a_path);
 			if (!in) {
@@ -845,13 +852,31 @@ namespace protean::Face
 			Look        l;
 			std::string line;
 			std::uint8_t nth[kTintTypes]{};
+			int          missing = 0;
+			// the rest of the line, whole: plugin names may hold spaces ("High Poly Head.esm|000801")
+			auto rest = [](std::istringstream& a_ls) {
+				std::string r;
+				std::getline(a_ls >> std::ws, r);
+				while (!r.empty() && std::isspace(static_cast<unsigned char>(r.back()))) {
+					r.pop_back();
+				}
+				return r;
+			};
+			auto form = [&](std::istringstream& a_ls) {
+				const auto key = rest(a_ls);
+				const auto id = ParseFormKey(key);
+				if (!id && !key.empty() && key != "-") {
+					++missing;
+					logger::warn("true face file: '{}' not found in this game", key);
+				}
+				return id;
+			};
 			while (std::getline(in, line)) {
 				std::istringstream ls(line);
-				std::string        key, v;
+				std::string        key;
 				ls >> key;
 				if (key == "race") {
-					ls >> v;
-					l.race = ParseFormKey(v);
+					l.race = form(ls);
 				} else if (key == "female") {
 					int f = 0;
 					ls >> f;
@@ -867,24 +892,19 @@ namespace protean::Face
 					l.body[1] = static_cast<std::uint8_t>(g);
 					l.body[2] = static_cast<std::uint8_t>(b);
 				} else if (key == "hair") {
-					ls >> v;
-					l.hairColor = ParseFormKey(v);
+					l.hairColor = form(ls);
 				} else if (key == "details") {
-					ls >> v;
-					l.faceDetails = ParseFormKey(v);
+					l.faceDetails = form(ls);
 				} else if (key == "skin") {
-					ls >> v;
-					l.skin = ParseFormKey(v);
+					l.skin = form(ls);
 				} else if (key == "facenpc") {
-					ls >> v;
-					l.faceNpc = ParseFormKey(v);
+					l.faceNpc = form(ls);
 				} else if (key == "hasface") {
 					int f = 0;
 					ls >> f;
 					l.hasFaceData = f != 0;
 				} else if (key == "part") {
-					ls >> v;
-					if (auto id = ParseFormKey(v)) {
+					if (auto id = form(ls)) {
 						l.headParts.push_back(id);
 					}
 				} else if (key == "morphs") {
@@ -910,6 +930,9 @@ namespace protean::Face
 				}
 			}
 			l.valid = l.race != 0 && !l.headParts.empty();
+			if (a_missing) {
+				*a_missing = missing;
+			}
 			if (!l.valid) {
 				return false;
 			}
@@ -1385,11 +1408,39 @@ namespace protean::Face
 					found.push_back(e.path());
 				}
 			}
-			if (found.size() == 1 && ReadTrueFile(found[0], s.truth)) {
-				s.truthId = static_cast<std::uint32_t>(std::stoul(found[0].stem().string().substr(prefix.size()), nullptr, 16));
-				logger::info("true face read from {} (not in this save)", found[0].string());
+			Look file;
+			int  missing = 0;
+			if (found.size() == 1 && ReadTrueFile(found[0], file, &missing)) {
+				if (missing > 0) {
+					// a face with parts left out would be "repaired" down to what is left: not used
+					logger::warn("true face file {}: {} form(s) not found in this game (a face mod removed?); not used", found[0].string(), missing);
+				} else {
+					s.truth = std::move(file);
+					s.truthId = static_cast<std::uint32_t>(std::stoul(found[0].stem().string().substr(prefix.size()), nullptr, 16));
+					logger::info("true face read from {} (not in this save)", found[0].string());
+				}
 			} else if (found.size() > 1) {
 				logger::warn("true face: {} files for '{}', none used", found.size(), Player()->GetName());
+			}
+		} else if (s.truthId) {
+			// The file and this save's copy are written together and match. A copy with fewer head parts
+			// than its own file came from 1.1.1 misreading the file (plugin names with spaces): the file wins.
+			Look file;
+			int  missing = 0;
+			std::error_code ec;
+			const auto path = TrueFile(s.truthId);
+			const bool read = std::filesystem::exists(path, ec) && ReadTrueFile(path, file, &missing);
+			if (read && missing > 0) {
+				logger::warn("true face file {}: {} form(s) not found in this game; this save's copy is kept", path.string(), missing);
+			} else if (read) {
+				auto have = s.truth.headParts, want = file.headParts;
+				std::ranges::sort(have);
+				std::ranges::sort(want);
+				if (have.size() < want.size() && std::ranges::includes(want, have)) {
+					logger::warn("=== this save's true face lacks {} head part(s) its file has (misread by 1.1.1): the file's face is used ===",
+						want.size() - have.size());
+					s.truth = std::move(file);
+				}
 			}
 		}
 		if (!s.disguised) {
@@ -1483,6 +1534,15 @@ namespace protean::Face
 		} else if (a_cmd == "truecheck") {
 			g_checkWhy = "dev command";
 			CheckTrueFace();
+		} else if (a_cmd == "truedrop") {
+			// this save's copy of the true face loses its last head part (the file keeps it): the 1.1.1 misread
+			if (!s.truth.valid || s.truth.headParts.size() < 2) {
+				Shift::Notify("Protean: no true face to damage.");
+				return;
+			}
+			logger::info("dev truedrop: head part {} taken out of this save's true face", FormKey(s.truth.headParts.back()));
+			s.truth.headParts.pop_back();
+			Shift::Notify("Protean: this save's true face lost a head part. Save, then load that save.");
 		}
 	}
 
