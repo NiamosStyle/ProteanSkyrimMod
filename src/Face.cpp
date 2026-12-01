@@ -1036,6 +1036,32 @@ namespace protean::Face
 			WriteTrueFile(s.truth, s.truthId);
 		}
 
+		// Has a face mesh and eyes among its head parts. A true face without them, put on a face that has them, came
+		// from a damaged copy (1.1.1 misread a modded face's file and "repaired" it down to its mouth): never worn.
+		bool Whole(const Look& a_l)
+		{
+			bool face = false, eyes = false;
+			for (auto id : a_l.headParts) {
+				if (auto* hp = RE::TESForm::LookupByID<RE::BGSHeadPart>(id)) {
+					face |= hp->type == RE::BGSHeadPart::HeadPartType::kFace;
+					eyes |= hp->type == RE::BGSHeadPart::HeadPartType::kEyes;
+				}
+			}
+			return face && eyes;
+		}
+
+		bool TrueFaceSafe(std::string_view a_why)
+		{
+			const auto& s = State::Get();
+			if (Whole(s.truth) || !Whole(OwnLook())) {
+				return true;
+			}
+			logger::error("=== true face NOT put on ({}): it has no face mesh or no eyes ({} head part(s)); a damaged copy? ===", a_why,
+				s.truth.headParts.size());
+			Shift::Notify("Protean: your saved true face looks damaged, so it was not put on (see Protean.log).");
+			return false;
+		}
+
 		void CheckTrueFace()
 		{
 			auto& s = State::Get();
@@ -1054,6 +1080,9 @@ namespace protean::Face
 			logger::warn("=== true face DRIFTED ({}): {} difference(s); repairing ===", g_checkWhy, diffs.size());
 			for (const auto& d : diffs) {
 				logger::warn("  {}", d);
+			}
+			if (!TrueFaceSafe(g_checkWhy)) {
+				return;
 			}
 			Wear(s.truth, true);
 			Shift::Notify(std::format("Protean: your true face was restored ({} difference(s), see Protean.log).", diffs.size()));
@@ -1330,7 +1359,11 @@ namespace protean::Face
 		}
 		logger::info("=== take off the stolen face ({}) ===", a_why);
 		LeaveFactions();
-		if (s.truth.valid && (!s.own.valid || s.own.race == s.truth.race)) {
+		const bool truthWhole = Whole(s.truth) || !s.own.valid || !Whole(s.own);
+		if (!truthWhole) {
+			logger::error("true face has no face mesh or no eyes (a damaged copy?): the face from before the theft goes back");
+		}
+		if (s.truth.valid && truthWhole && (!s.own.valid || s.own.race == s.truth.race)) {
 			Wear(s.truth, true);  // the true face, never a copy taken when the stolen one went on
 		} else if (s.own.valid) {
 			logger::info("own race differs from the true face's (a vampire?): the face from before the theft goes back");
@@ -1540,8 +1573,16 @@ namespace protean::Face
 				Shift::Notify("Protean: no true face to damage.");
 				return;
 			}
-			logger::info("dev truedrop: head part {} taken out of this save's true face", FormKey(s.truth.headParts.back()));
-			s.truth.headParts.pop_back();
+			// the face mesh when there is one (the reporter's case), else the last part
+			auto it = std::ranges::find_if(s.truth.headParts, [](RE::FormID id) {
+				auto* hp = RE::TESForm::LookupByID<RE::BGSHeadPart>(id);
+				return hp && hp->type == RE::BGSHeadPart::HeadPartType::kFace;
+			});
+			if (it == s.truth.headParts.end()) {
+				it = std::prev(s.truth.headParts.end());
+			}
+			logger::info("dev truedrop: head part {} taken out of this save's true face", FormKey(*it));
+			s.truth.headParts.erase(it);
 			Shift::Notify("Protean: this save's true face lost a head part. Save, then load that save.");
 		}
 	}
