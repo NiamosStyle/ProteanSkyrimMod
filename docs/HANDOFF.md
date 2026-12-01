@@ -29,7 +29,11 @@ was left. The face file names head parts as `plugin|id`; 1.1.1 read up to the fi
 spaces in their names (face and hair mods) were dropped, and the drift check "repaired" 23 parts down to 2. Fixed:
 whole lines read; a file naming forms this game lacks is never used; a save's copy with fewer parts than its own file
 (same ID) takes the file's face, so saves made after the damage heal on load. Dev command `truedrop` damages the
-save's copy for testing. **Live test pending.** Asked for the reporter's `Blanc-608F013D.txt` to confirm the cause.
+save's copy for testing. Added after the first test: a true face with no face mesh or no eyes is never put on a face
+that has them (drift repair and taking a stolen face off); error in the log and a message on screen.
+**Verified live 2026-12-01** (Mercer, 1.7.104): a save's copy missing a part healed from its file ("unchanged");
+`No Such Mod.esp|000801` in the file named whole and the file refused; a copy missing the face mesh, with the file
+refused, was not put on and the face stayed whole. Waiting on the reporter's `Blanc-608F013D.txt` to confirm the cause.
 
 **Check in game** (built, never seen working; steps in FACTS section 12):
 1. ~~Infected.~~ Verified 2026-11-19.
