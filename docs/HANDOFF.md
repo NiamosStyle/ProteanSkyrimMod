@@ -27,13 +27,17 @@ warned on screen, inherited ones found; face stolen, taken off, saved and loaded
 **1.1.2 (2026-12-01), true face file misread:** a Nexus report (runtime 1.5.97): after loading, only the mouth
 was left. The face file names head parts as `plugin|id`; 1.1.1 read up to the first space, so parts from plugins with
 spaces in their names (face and hair mods) were dropped, and the drift check "repaired" 23 parts down to 2. Fixed:
-whole lines read; a file naming forms this game lacks is never used; a save's copy with fewer parts than its own file
-(same ID) takes the file's face, so saves made after the damage heal on load. Dev command `truedrop` damages the
-save's copy for testing. Added after the first test: a true face with no face mesh or no eyes is never put on a face
+whole lines read; a file naming forms this game lacks is never used. Added after the first test: a true face with no face mesh or no eyes is never put on a face
 that has them (drift repair and taking a stolen face off); error in the log and a message on screen.
-**Verified live 2026-12-01** (Mercer, 1.7.104): a save's copy missing a part healed from its file ("unchanged");
-`No Such Mod.esp|000801` in the file named whole and the file refused; a copy missing the face mesh, with the file
-refused, was not put on and the face stayed whole. Waiting on the reporter's `Blanc-608F013D.txt` to confirm the cause.
+**Verified live 2026-12-01** (Mercer, 1.7.104): `No Such Mod.esp|000801` in the file was named whole and the file
+refused; a save's copy missing the face mesh (a temporary dev command) was not put on and the face stayed whole.
+**Decision (2026-12-01): no healing of damaged saves from the file.** A rule "a save's copy with fewer parts than its
+file (same ID) takes the file's face" was built and worked, then removed before release: after adding a beard or scar
+in RaceMenu (the file is rewritten, same ID), loading an older save would give it the newer face. The reporter fixes
+their face once in RaceMenu. Released without waiting for their `Blanc-608F013D.txt`; if it arrives and others
+report damaged saves, a narrow rule (heal only parts from plugins with spaces in their names) is the candidate.
+**Not looked at:** the reporter runs 1.5.97 and their log shows `shield: hit patch on 1 call(s) of +FFFFFFFFFFFE399F`,
+an odd-looking address; the Shield hit patch may be wrong on 1.5.97 (unverified, ~50%).
 
 **Check in game** (built, never seen working; steps in FACTS section 12):
 1. ~~Infected.~~ Verified 2026-11-19.

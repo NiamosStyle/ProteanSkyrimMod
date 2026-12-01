@@ -1455,26 +1455,6 @@ namespace protean::Face
 			} else if (found.size() > 1) {
 				logger::warn("true face: {} files for '{}', none used", found.size(), Player()->GetName());
 			}
-		} else if (s.truthId) {
-			// The file and this save's copy are written together and match. A copy with fewer head parts
-			// than its own file came from 1.1.1 misreading the file (plugin names with spaces): the file wins.
-			Look file;
-			int  missing = 0;
-			std::error_code ec;
-			const auto path = TrueFile(s.truthId);
-			const bool read = std::filesystem::exists(path, ec) && ReadTrueFile(path, file, &missing);
-			if (read && missing > 0) {
-				logger::warn("true face file {}: {} form(s) not found in this game; this save's copy is kept", path.string(), missing);
-			} else if (read) {
-				auto have = s.truth.headParts, want = file.headParts;
-				std::ranges::sort(have);
-				std::ranges::sort(want);
-				if (have.size() < want.size() && std::ranges::includes(want, have)) {
-					logger::warn("=== this save's true face lacks {} head part(s) its file has (misread by 1.1.1): the file's face is used ===",
-						want.size() - have.size());
-					s.truth = std::move(file);
-				}
-			}
 		}
 		if (!s.disguised) {
 			if (s.active.empty()) {
@@ -1567,23 +1547,6 @@ namespace protean::Face
 		} else if (a_cmd == "truecheck") {
 			g_checkWhy = "dev command";
 			CheckTrueFace();
-		} else if (a_cmd == "truedrop") {
-			// this save's copy of the true face loses its last head part (the file keeps it): the 1.1.1 misread
-			if (!s.truth.valid || s.truth.headParts.size() < 2) {
-				Shift::Notify("Protean: no true face to damage.");
-				return;
-			}
-			// the face mesh when there is one (the reporter's case), else the last part
-			auto it = std::ranges::find_if(s.truth.headParts, [](RE::FormID id) {
-				auto* hp = RE::TESForm::LookupByID<RE::BGSHeadPart>(id);
-				return hp && hp->type == RE::BGSHeadPart::HeadPartType::kFace;
-			});
-			if (it == s.truth.headParts.end()) {
-				it = std::prev(s.truth.headParts.end());
-			}
-			logger::info("dev truedrop: head part {} taken out of this save's true face", FormKey(*it));
-			s.truth.headParts.erase(it);
-			Shift::Notify("Protean: this save's true face lost a head part. Save, then load that save.");
 		}
 	}
 
