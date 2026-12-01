@@ -242,6 +242,10 @@ are placeholders).
     after the colour-mask list is rebuilt for the look's race and sex (the game keeps the old list on a race or sex
     change). Verified both ways (male player in a female face, female player in a male face), including a save and load in
     the face.
+    **Reading the file back (1.1.2):** the file is used only when a save has no copy of its own and the file is the
+    only one for that name, and only if every form it names is found in this game (a face mod removed: not used,
+    logged). A save's copy with the same ID but fewer head parts than its file takes the file's face (it came from
+    1.1.1, which split plugin names with spaces and dropped those parts: a modded face "repaired" down to its mouth).
     Cause it guards against: a save stores colour layers only as race-asset numbers; after loading a save made in a
     stolen face, the old position-based restore moved Mercer's war paint, eyeliner and dirt (drifts at Save33 and
     Save58). Dev: `tintdump/tintrestore <name>`, `truetake`, `truetints <dump>`, `truecheck`.

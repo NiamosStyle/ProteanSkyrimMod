@@ -24,6 +24,13 @@ sections below describe the mod as it was on their date; where a rule has since 
 warned on screen, inherited ones found; face stolen, taken off, saved and loaded: unchanged). Packaged as
 `dist/Protean-1.1.1.zip`. Waiting on the reporter (1.6.1170) to confirm, and on which mod provides their Game.pex.
 
+**1.1.2 (2026-12-01), true face file misread:** a Nexus report (runtime 1.5.97): after loading, only the mouth
+was left. The face file names head parts as `plugin|id`; 1.1.1 read up to the first space, so parts from plugins with
+spaces in their names (face and hair mods) were dropped, and the drift check "repaired" 23 parts down to 2. Fixed:
+whole lines read; a file naming forms this game lacks is never used; a save's copy with fewer parts than its own file
+(same ID) takes the file's face, so saves made after the damage heal on load. Dev command `truedrop` damages the
+save's copy for testing. **Live test pending.** Asked for the reporter's `Blanc-608F013D.txt` to confirm the cause.
+
 **Check in game** (built, never seen working; steps in FACTS section 12):
 1. ~~Infected.~~ Verified 2026-11-19.
 2. ~~Subtle Carapace magic resistance.~~ Verified 2026-11-19.
