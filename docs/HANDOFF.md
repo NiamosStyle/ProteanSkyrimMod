@@ -40,7 +40,7 @@ report damaged saves, a narrow rule (heal only parts from plugins with spaces in
 an odd-looking address; the Shield hit patch may be wrong on 1.5.97 (unverified, ~50%).
 
 **1.1.3 (2026-12-02), true face without Protean:** packaged as `dist/Protean-1.1.3.zip` (differs from 1.1.2's zip
-only in the DLL and README; README's version line, stale at 1.1.0, now says 1.1.3). Not yet uploaded to Nexus. a Nexus report: "your true face was restored"
+only in the DLL and README; README's version line, stale at 1.1.0, now says 1.1.3). Not yet uploaded to Nexus. A Nexus report: "your true face was restored"
 and a lost beard on a character who never touched the Mound. Cause: `Face::OnGameLoaded` took
 `Protean-faces/<name>-<id>.txt` for any save without a true face, matching by name alone, and `CheckTrueFace` was not
 gated on Protean either; a new character sharing an old Protean character's name (and race) was "repaired" to the
@@ -52,6 +52,17 @@ hand-made beardless `Heller-11111111.txt`: file not read, beard kept; a save hol
 damaged 1.1.2 test save: "true face NOT put on" there is expected.) Player workaround on 1.1.2: rename the file in
 `SKSE/Protean-faces/` and load a save from before the first message; 1.1.3 needs neither.
 Dev channel note: a command appended right after the game started ran ~35 s late; give it time before retrying.
+
+**Blade + Bound Sword crash report (2026-12-02), NOT reproduced:** a Nexus report (1.6.1170, "Equip Enchantment Fix
+NG 1.3.23, OnEquip=true"): Bound Sword in the left hand, Blade taken up (`ClearLeft` unequips it), swing, sheathe,
+crash ~10 s later; their CrashLogger RSI named ENCH 00069CE7 "Bound Sword FX" (a real record: the bound sword's
+enchantment). Tested live on 1.7.104 with Mercer Save61 (cast from the left hand by DevBench input, not
+console-equipped): taking up the Blade removed the sword AND ended its effect (engine cleanup, item count 0, no Bound
+effect left); 3 swings, sheathe, 30-40 s: no crash. Same with Equip Enchantment Fix 1.3.7 (SlavicPotato, Nexus 42839,
+the only one found; it has no "NG" edition and no `OnEquip` setting), and the vanilla control (Iron Greatsword over
+the same Bound Sword) also ran clean. No fix made: nothing to fix on our setup. Asked for: their full crash log file,
+exact EEF name/version/INI, whether it happens with EEF off, and their load order. Test script:
+`bound_test.sh <label> <weapon formid> [additem]` (session scratchpad; recreate from this note if needed).
 
 **Check in game** (built, never seen working; steps in FACTS section 12):
 1. ~~Infected.~~ Verified 2026-11-19.
