@@ -247,6 +247,10 @@ are placeholders).
     logged). (1.1.1 split plugin names with spaces and dropped those parts: a modded face "repaired" down to its
     mouth.) A save's own copy always wins over the file. A true face with no face mesh or no eyes is never put on a face
     that has them ("Protean: your saved true face looks damaged, so it was not put on"). Verified 2026-12-01.
+    **Only with Protean (2026-12-02):** a character without Shapeshifter's Instinct has no true face: the file is not
+    read, the face is never checked or repaired, and a true face such a save already holds is dropped on load (logged).
+    (1.1.2 read the file by name alone, so a new character sharing an old Protean character's name was "repaired" to
+    the old face before touching the Mound: a beard taken off, Nexus report.) Verified 2026-12-02.
     Cause it guards against: a save stores colour layers only as race-asset numbers; after loading a save made in a
     stolen face, the old position-based restore moved Mercer's war paint, eyeliner and dirt (drifts at Save33 and
     Save58). Dev: `tintdump/tintrestore <name>`, `truetake`, `truetints <dump>`, `truecheck`.

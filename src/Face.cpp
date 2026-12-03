@@ -1062,10 +1062,24 @@ namespace protean::Face
 			return false;
 		}
 
+		// The player has Protean (Shapeshifter's Instinct, from the Mound, the tome or the console). A character without
+		// it has no true face: 1.1.2 and before took a same-named character's file and "repaired" a new character's face
+		// to it (a Nexus report, 2026-12-02: a beard taken off before the Mound was ever touched).
+		bool KnowsProtean()
+		{
+			auto* p = Player();
+			auto* starter = Registry::Get().Starter();
+			return p && starter && p->HasSpell(starter);
+		}
+
 		void CheckTrueFace()
 		{
 			auto& s = State::Get();
 			if (!s.truth.valid || !OwnFormNow()) {
+				return;
+			}
+			if (!KnowsProtean()) {
+				logger::info("true face not checked ({}): Protean is not known", g_checkWhy);
 				return;
 			}
 			if (Id(Player()->GetRace()) != s.truth.race) {
@@ -1430,7 +1444,15 @@ namespace protean::Face
 	{
 		auto& s = State::Get();
 		g_redraw = 0;
-		if (!s.truth.valid) {
+		if (!KnowsProtean()) {
+			// no Protean, no true face: neither the file nor a copy 1.1.2 wrongly kept in this save (it would come back
+			// once Protean is learned, instead of the face the player has then)
+			if (s.truth.valid) {
+				logger::warn("true face in this save dropped: Protean is not known (1.1.2 took another character's file?)");
+				s.truth = {};
+				s.truthId = 0;
+			}
+		} else if (!s.truth.valid) {
 			// no true face in this save's co-save: the character's file, when there is exactly one for this name
 			std::error_code ec;
 			std::vector<std::filesystem::path> found;
