@@ -39,7 +39,8 @@ report damaged saves, a narrow rule (heal only parts from plugins with spaces in
 **Not looked at:** the reporter runs 1.5.97 and their log shows `shield: hit patch on 1 call(s) of +FFFFFFFFFFFE399F`,
 an odd-looking address; the Shield hit patch may be wrong on 1.5.97 (unverified, ~50%).
 
-**True face without Protean (2026-12-02), fixed, not yet packaged:** a Nexus report: "your true face was restored"
+**1.1.3 (2026-12-02), true face without Protean:** packaged as `dist/Protean-1.1.3.zip` (differs from 1.1.2's zip
+only in the DLL and README; README's version line, stale at 1.1.0, now says 1.1.3). Not yet uploaded to Nexus. a Nexus report: "your true face was restored"
 and a lost beard on a character who never touched the Mound. Cause: `Face::OnGameLoaded` took
 `Protean-faces/<name>-<id>.txt` for any save without a true face, matching by name alone, and `CheckTrueFace` was not
 gated on Protean either; a new character sharing an old Protean character's name (and race) was "repaired" to the
@@ -49,7 +50,7 @@ Protean is dropped on load. **Verified live 2026-12-02** (1.7.104): Heller (no P
 hand-made beardless `Heller-11111111.txt`: file not read, beard kept; a save holding a true face but no starter:
 "true face in this save dropped"; Mercer Save61: "true face checked: unchanged". (Mercer Save63 is the deliberately
 damaged 1.1.2 test save: "true face NOT put on" there is expected.) Player workaround on 1.1.2: rename the file in
-`SKSE/Protean-faces/` and load a save from before the first message. Needs a version number and package (1.1.3?).
+`SKSE/Protean-faces/` and load a save from before the first message; 1.1.3 needs neither.
 Dev channel note: a command appended right after the game started ran ~35 s late; give it time before retrying.
 
 **Check in game** (built, never seen working; steps in FACTS section 12):

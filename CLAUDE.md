@@ -2,8 +2,9 @@
 
 A Prototype-inspired shapeshifter mod for Skyrim SE 1.7.104 (SKSE plugin + light ESP): consuming, 35 animal
 forms, face stealing, a 21-perk tree and five flesh weapons. Released on Nexus: 1.0.0, 1.1.0 (the perk tree,
-weapons and Strange Mound), 1.1.1 (every Papyrus call checked first) and **1.1.2** (face file read with spaced
-plugin names; a face without mesh or eyes is never put on; `dist/Protean-1.1.2.zip`), each tagged.
+weapons and Strange Mound), 1.1.1 (every Papyrus call checked first), 1.1.2 (face file read with spaced
+plugin names; a face without mesh or eyes is never put on) and **1.1.3** (no true face without Protean;
+`dist/Protean-1.1.3.zip`), each tagged. 1.1.3 is packaged; uploading it to Nexus is the user's step.
 The code is GPL-3.0-or-later.
 
 ## Read first
