@@ -20,6 +20,19 @@ sections below describe the mod as it was on their date; where a rule has since 
 
 ## Open items
 
+**1.6.1170 (2026-12-03):** tested in an isolated 1.6.1170 copy (`C:/Modding/VersionTesting/README.md`): mound, face steal +
+take off + save/load in a stolen face, all 25 perks, Shield, Hammerfist, claws, glide, wolf + save/load, perk tree: all PASS.
+**Fix (VERIFIED 2026-12-03 on 1.7.104, committed):** in animal form the Apex kin aura's calm (a spell hit
+by the player each second) counted as a bite: +5 One-Handed per nearby animal per second while standing still. `Skills.cpp`
+now skips hits whose source is a magic item (user OK: frostbite spit gives no XP either). Old DLL: `.backups/pre-fixes-2026-12-03/`.
+**Open:** on 1.6.1170 the kin aura kept flipping animals hostile -> calmed again, ONLY in wolf form (mudcrabs every ~3 s,
+157 times; started 1 s after shifting). User says it held near mudcrabs/mammoths on 1.7.104: compare there before digging.
+**Cause found 2026-12-03 (seen on 1.7.104 too, deer + elk):** `Provoke.cpp`'s hit sink took the kin aura's calm (a hit by
+the player) for a bite on a faction friend -> frenzied + StartCombat -> Apex calmed it -> Provoke let it go "out of combat"
+after its 3 s grace -> next calm frenzied it again. Fix: Provoke skips hits whose source is ApexCalm (as Apex's HitSink
+already did). Spit on a friend still provokes. VERIFIED 2026-12-03 13:49 on 1.7.104 (wolf form, kin aura on a wild wolf
+and a mudcrab ~45 s: One-Handed XP 6976.15 unchanged, 0 frenzies; one real bite: +37.8 XP, frenzied once). Deployed both MO2s.
+
 **1.1.1 (2026-11-26), Papyrus check:** verified live 2026-11-26 (SKSE functions found, made-up ones logged and
 warned on screen, inherited ones found; face stolen, taken off, saved and loaded: unchanged). Packaged as
 `dist/Protean-1.1.1.zip`. Waiting on the reporter (1.6.1170) to confirm, and on which mod provides their Game.pex.

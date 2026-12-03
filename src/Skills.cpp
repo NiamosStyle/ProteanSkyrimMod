@@ -154,6 +154,15 @@ namespace protean::Skills
 					if (!clawHit && !Shift::ActiveCreature()) {
 						return RE::BSEventNotifyControl::kContinue;
 					}
+					// A spell is not a bite (2026-12-03): Apex's kin aura calms every animal near each second, and each
+					// calm arrives as a hit by the player with the spell as its source, so standing still near two
+					// mudcrabs paid 10 One-Handed XP a second. Spells (the kin aura, a frostbite spider's spit) and
+					// enchantments teach nothing here; only the body's own blows do.
+					if (!clawHit) {
+						if (auto* src = RE::TESForm::LookupByID(a_event->source); src && src->As<RE::MagicItem>()) {
+							return RE::BSEventNotifyControl::kContinue;
+						}
+					}
 					// the listed damage: the claws' (it grows with the level), or the animal's own bite before Protean's boosts
 					auto*       p = RE::PlayerCharacter::GetSingleton();
 					const float listed = clawHit ? static_cast<float>(claws->GetAttackDamage()) :

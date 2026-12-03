@@ -9,6 +9,7 @@
 #include "Provoke.h"
 
 #include "Call.h"
+#include "Registry.h"
 #include "Shift.h"
 #include "State.h"
 
@@ -70,6 +71,12 @@ namespace protean::Provoke
 			RE::BSEventNotifyControl ProcessEvent(const RE::TESHitEvent* a_event, RE::BSTEventSource<RE::TESHitEvent>*) override
 			{
 				if (a_event && a_event->cause && a_event->cause->IsPlayerRef() && a_event->target && !a_event->target->IsPlayerRef()) {
+					// The kin aura's calm is not a bite (2026-12-03): it arrives as a hit by the player each second, so in
+					// animal form every animal sharing a faction was frenzied, calmed by the aura, let go 3 s later and
+					// frenzied again (deer, elk, mudcrabs on 1.6.1170 and 1.7.104). Apex's own hit record skips it the same way.
+					if (auto* calm = Registry::Get().ApexCalm(); calm && a_event->source == calm->GetFormID()) {
+						return RE::BSEventNotifyControl::kContinue;
+					}
 					const auto target = a_event->target->GetHandle();
 					SKSE::GetTaskInterface()->AddTask([target] {
 						if (auto t = target.get()) {
