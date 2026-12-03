@@ -39,6 +39,20 @@ report damaged saves, a narrow rule (heal only parts from plugins with spaces in
 **Not looked at:** the reporter runs 1.5.97 and their log shows `shield: hit patch on 1 call(s) of +FFFFFFFFFFFE399F`,
 an odd-looking address; the Shield hit patch may be wrong on 1.5.97 (unverified, ~50%).
 
+**1.1.4 (2026-12-02), hitches going down stairs:** the user noticed stairs going down were not smooth since the glide
+work. Cause: `Flight::KeepFall` (3992425, 2026-10-24) acted on any time without support, and stepping down stairs
+leaves the ground between steps: after 0.05 s "on ground" with nothing underneath it forced the player into the air,
+after 0.1 s out of the jump state it sent `JumpFall`. Measured on the Dragonsreach entry stairs (Mercer Save61, W held
+by DevBench): 5 interventions per descent, and a frame of the falling pose mid-stairs. Fix: only when the time off the
+ground began with a jump (`bInJumpState`, the controller's jumping flag or state, or Flight's own push). After: 0 on two
+descents; a standing jump still gets both repairs. The user then tested stairs, Rush sprint jumps, mid-air jumps,
+glides and a walk off a ledge: all smooth; the log showed 17 interventions, all after a jump, none without. Notes:
+DevBench `input` could not start a sprint (Alt held with W: IsSprinting stayed false), its `sequence` ignores
+`delayMs`, and two quick Space taps read as a held Jump (a glide). Test scripts `stairs_run.sh`, `jump_run.sh` (session
+scratchpad). **Open (from the face bug, 2026-12-02): audit everything that acts on a character without Protean**
+(load handlers, per-frame code, event sinks, hooks; Stalker's Quiet, Skills' SyncPerks/Deft and Shift's
+RepairTemporary run on every load); test: load Heller, nothing about him may change.
+
 **1.1.3 (2026-12-02), true face without Protean:** packaged as `dist/Protean-1.1.3.zip` (differs from 1.1.2's zip
 only in the DLL and README; README's version line, stale at 1.1.0, now says 1.1.3). Not yet uploaded to Nexus. A Nexus report: "your true face was restored"
 and a lost beard on a character who never touched the Mound. Cause: `Face::OnGameLoaded` took

@@ -211,6 +211,13 @@ are placeholders).
 - **Prey's Flight** (after Predator's Rush): *"No fall damage. In human form, jump again in mid-air, hold Jump to
   glide, and power attack in the air to dive and stagger everyone around your landing."* Mid-air jump 15 Stamina,
   glide 5 a second, dive slam 30. Verified.
+  - **After a jump only (1.1.4, 2026-12-02):** with Predator's Rush or Prey's Flight, a jump's fall is started at the
+    top of its arc and kept on if the animation drops out of it, and a player stuck "on the ground" with nothing
+    underneath is put back in the air (`Flight::KeepFall`). Since 1.1.4 this happens only when the time off the ground
+    began with a jump (the game's, Rush's sprint jump or the mid-air one). Walking down stairs or off a ledge is left to
+    the game: before, each step down could start the fall pose and drop the player, so stairs went down in hitches.
+    Verified 2026-12-02 (Dragonsreach stairs: 5 interventions per descent before, 0 after; jumps, sprint jumps, mid-air
+    jumps and glides tested by the user: smooth). Dev `keepfallgate 0|1` switches the old behaviour back on for tests.
 - **Subtle Carapace** (after Unbound Form). Rank 1: *"A hidden carapace hardens your skin: 50 armor plus 4 per level
   and 10% magic resistance, in animal form, or in your own when you wear no body armor (clothes and robes are
   fine)."* Rank 2: *"The carapace hardens further: 100 armor plus 7 per level and 20% magic resistance, under the

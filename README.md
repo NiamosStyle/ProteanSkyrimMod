@@ -4,7 +4,7 @@ Become a shapeshifter for Skyrim SE **1.7.104**. Consume the dead to grow strong
 you have consumed, steal the faces of the people you devour, and grow claws, blades and tendrils from your own
 flesh. Inspired by the Prototype games.
 
-Version **1.1.3**. 35 animal forms, 21 perks in three branches, 5 weapons.
+Version **1.1.4**. 35 animal forms, 21 perks in three branches, 5 weapons.
 
 ## How to start
 

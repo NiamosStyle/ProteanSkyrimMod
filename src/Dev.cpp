@@ -403,6 +403,8 @@ namespace protean::Dev
 			} else if (a_cmd == "glidefx" || a_cmd == "glidesound") {
 				// glidefx <hex form>... | none ; glidesound <SNDR editor ID> | none: the glide's looks, chosen live
 				Flight::SetLooks(a_cmd == "glidefx" ? "fx" : "wind", a_arg);
+			} else if (a_cmd == "keepfallgate") {
+				Flight::SetLooks("keepfallgate", a_arg);  // 0: KeepFall on every step off the ground (1.1.3), 1: only after a jump
 			} else if (a_cmd == "glidesteer" || a_cmd == "glidediag") {
 				Flight::SetLooks(a_cmd == "glidesteer" ? "steer" : "diag", a_arg);  // test switches for the glide's shake
 			} else if (a_cmd == "glidepose") {

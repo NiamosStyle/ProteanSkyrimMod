@@ -124,6 +124,7 @@ namespace protean::Flight
 		// the arms turned a little further on top of the glide pose (degrees about each bone's own x, y, z), being
 		// chosen live: dev 'glidearm r|l x y z'
 		bool         g_steer = true;  // test switch: the glide's forward push (dev 'glidesteer 0|1')
+		bool         g_keepFallGate = true;  // test switch: KeepFall only after a jump (dev 'keepfallgate 0|1'; 0 = as 1.1.3)
 		int          g_diag = 0;      // frames left to log in full (dev 'glidediag <frames>')
 		RE::NiPoint3 g_armR{};  // none: Protean's glide animation has the arms out (25 deg about y was the pick on a borrowed pose)
 		RE::NiPoint3 g_armL{};
@@ -493,9 +494,24 @@ namespace protean::Flight
 		static float lastVz = 0.0f;
 		static float out = 0.0f;
 		static float stuck = 0.0f;
+		static bool  jumped = false;  // this time off the ground began with a jump (the game's, Rush's or the mid-air one)
 		auto*        cc = a_p->GetCharController();
 		if (!cc || Shift::ActiveCreature() || (!Evolve::Has(kPerk) && !Evolve::Has("predators_rush")) ||
 			cc->flags.all(RE::CHARACTER_FLAGS::kSupport) || a_p->AsActorState()->IsSwimming() || g_diving) {
+			lastVz = 0.0f;
+			out = 0.0f;
+			stuck = 0.0f;
+			jumped = false;
+			return;
+		}
+		bool inJump = false;
+		a_p->GetGraphVariableBool("bInJumpState", inJump);
+		jumped = jumped || inJump || g_push >= 0.0f || cc->flags.all(RE::CHARACTER_FLAGS::kJumping) ||
+		         cc->context.currentState == RE::hkpCharacterStateType::kJumping;
+		// Only after a jump. Walking down stairs leaves the ground between steps (no support, not in a jump), and this
+		// put the fall's pose on and dropped the player there: stairs went down in hitches (user, 2026-12-02). A walk
+		// off a step or a ledge is the game's own to handle, as without Protean.
+		if (!jumped && g_keepFallGate) {
 			lastVz = 0.0f;
 			out = 0.0f;
 			stuck = 0.0f;
@@ -508,6 +524,7 @@ namespace protean::Flight
 			if ((stuck += a_delta) > 0.05f) {
 				cc->context.currentState = RE::hkpCharacterStateType::kInAir;
 				stuck = 0.0f;
+				logger::info("flight: keepfall: on-ground state with nothing underneath, put in the air (after a jump {})", jumped);
 			}
 		} else {
 			stuck = 0.0f;
@@ -515,11 +532,10 @@ namespace protean::Flight
 		RE::hkVector4 v;
 		cc->GetLinearVelocityImpl(v);
 		const float vz = v.quad.m128_f32[2] / kUnit;
-		bool        inJump = true;
-		a_p->GetGraphVariableBool("bInJumpState", inJump);
 		out = inJump ? 0.0f : out + a_delta;
 		if ((lastVz > 0.0f && vz <= 0.0f) || out > kOutOfFall) {
 			a_p->NotifyAnimationGraph("JumpFall");
+			logger::info("flight: keepfall: JumpFall sent ({}, after a jump {})", out > kOutOfFall ? "graph out of its jump" : "top of the arc", jumped);
 			out = 0.0f;
 		}
 		lastVz = vz;
@@ -622,6 +638,11 @@ namespace protean::Flight
 			}
 			g_wind = name == "none" ? "" : name;
 			logger::info("dev: glide wind '{}' volume {:.2f} layers {}", g_wind, g_windVolume, g_windLayers);
+			return;
+		}
+		if (a_what == "keepfallgate") {
+			g_keepFallGate = a_value != "0";
+			logger::info("dev: keepfall only after a jump {}", g_keepFallGate);
 			return;
 		}
 		if (a_what == "steer") {
