@@ -20,6 +20,12 @@ sections below describe the mod as it was on their date; where a rule has since 
 
 ## Open items
 
+**NEXT SESSION (user, 2026-12-03): a Death Hound could not be consumed**, though it is in the creature table
+(`docs/creature-table.md` #17, DLC1DeathHoundRace, Death Hound Heart). Not looked into yet. First checks: the log at the
+attempt (does consume see the body at all?), how Consume.cpp picks eligible bodies (race list vs keywords: the Death
+Hound is a Dawnguard undead vampire hound, ActorTypeUndead may be filtered out), whether creatures.json has it enabled,
+and the heart/ingredient path.
+
 **1.6.1170 (2026-12-03):** tested in an isolated 1.6.1170 copy (`C:/Modding/VersionTesting/README.md`): mound, face steal +
 take off + save/load in a stolen face, all 25 perks, Shield, Hammerfist, claws, glide, wolf + save/load, perk tree: all PASS.
 **Fix (VERIFIED 2026-12-03 on 1.7.104, committed):** in animal form the Apex kin aura's calm (a spell hit
