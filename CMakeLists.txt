@@ -33,6 +33,7 @@ add_commonlibsse_plugin(
 		src/Hammerfist.cpp
 		src/Camera.cpp
 		src/Claws.cpp
+		src/Wear.cpp
 		src/Consume.cpp
 		src/Dev.cpp
 		src/Evolve.cpp

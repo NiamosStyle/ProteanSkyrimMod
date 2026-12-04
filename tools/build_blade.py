@@ -360,3 +360,5 @@ if __name__ == "__main__":
     build_textures()
     build_sleeve_from_blender(skel)  # build_sleeve(skel) was the script-made one
     build_sleeve_from_blender(NifFile(SKELETONS["F"]), "F")
+    import unslot_meshes  # no body-slot partitions on the 3rd-person pieces (src/Wear.cpp)
+    unslot_meshes.main()

@@ -116,3 +116,5 @@ if __name__ == "__main__":
     for side in ("R", "L"):
         for sex in ("M", "F"):
             build(side, sex)
+    import unslot_meshes  # no body-slot partitions on the 3rd-person pieces (src/Wear.cpp)
+    unslot_meshes.main()

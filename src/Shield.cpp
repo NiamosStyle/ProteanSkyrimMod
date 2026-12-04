@@ -11,6 +11,7 @@
 #include "Blade.h"
 #include "Evolve.h"
 #include "Registry.h"
+#include "Wear.h"
 
 namespace protean::Shield
 {
@@ -19,7 +20,6 @@ namespace protean::Shield
 		constexpr auto kPerk = "shield";
 		constexpr auto kFirstName = "ProteanShield1st";
 		constexpr auto kFirstModel = "Protean\\Shield\\Sleeve1st_{}.nif";  // M or F
-		constexpr auto kSleeveSlot = RE::BGSBipedObjectForm::BipedObjectSlot::kModLegLeft;  // body slot 54
 
 		float Dial(std::string_view a_name, float a_fallback) { return Registry::Get().Dial(a_name, a_fallback); }
 
@@ -241,24 +241,17 @@ namespace protean::Shield
 			const bool  held = a_p->GetWornArmor(RE::BGSBipedObjectForm::BipedObjectSlot::kShield) == a_shield;
 			const bool  want = held && ws == WS::kDrawn;
 			Blade::HangFirstPerson(a_p, kFirstName, kFirstModel, want, "shield");
-			const bool worn = a_p->GetWornArmor(kSleeveSlot) == a_sleeve;
-			auto*      mgr = RE::ActorEquipManager::GetSingleton();
-			if (want && !worn) {
-				if (Count(a_p, a_sleeve) == 0) {
-					a_p->AddObjectToContainer(a_sleeve, nullptr, 1, nullptr);
-				}
-				mgr->EquipObject(a_p, a_sleeve, nullptr, 1, nullptr, false, false, false, true);
+			switch (Wear::Set(a_p, a_sleeve, want, "shield sleeve")) {  // body slot 54 when free
+			case Wear::Change::kOn:
 				logger::info("shield: grows (weapon state {})", static_cast<int>(ws));
 				Blade::SleeveSound(a_p, true, "shield");
-			} else if (!want) {
-				if (worn) {
-					mgr->UnequipObject(a_p, a_sleeve, nullptr, 1, nullptr, false, true, false, true);
-					logger::info("shield: goes back (weapon state {})", static_cast<int>(ws));
-					Blade::SleeveSound(a_p, false, "shield");
-				}
-				if (const auto n = Count(a_p, a_sleeve); n > 0) {
-					a_p->RemoveItem(a_sleeve, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
-				}
+				break;
+			case Wear::Change::kOff:
+				logger::info("shield: goes back (weapon state {})", static_cast<int>(ws));
+				Blade::SleeveSound(a_p, false, "shield");
+				break;
+			default:
+				break;
 			}
 		}
 	}

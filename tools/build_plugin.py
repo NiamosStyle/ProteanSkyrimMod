@@ -737,6 +737,11 @@ def main():
           "  RumbleRightMotorStrength: 1\n  RumbleDuration: 0.33\n"
           "Critical:\n  Damage: 8\n  PercentMult: 1\n  Flags:\n  - OnDeath\n"
           "DetectionSoundLevel: Normal\n")
+    # the arm pieces draw nothing in 1st person, where Protean hangs its own models (Blade::HangFirstPerson): Protean
+    # moves a piece to another body slot when the player's gear uses its own (src/Wear.cpp, 2026-12-03), and the game
+    # draws some slots in 1st person (61, seen 2026-11-14), which would show the 3rd-person model there too
+    no_first = ("FirstPersonModel:\n  Male:\n    File: Protean\\Tendril\\Sleeve_None.nif\n"
+                "  Female:\n    File: Protean\\Tendril\\Sleeve_None.nif\n")
     # the flesh and the bone blade over the right arm (body slot 57): hidden, put on by Protean while the Blade is drawn
     template = ("BodyTemplate:\n  FirstPersonFlags:\n  - 0x08000000\n  ArmorType: Clothing\n  ActsLike44: True\n"
                 "Race: 000019:Skyrim.esm\n")
@@ -744,9 +749,8 @@ def main():
           "FormKey: %s:%s\nEditorID: Protean_BladeSleeveAA\n" % (fid(BLADE_SLEEVE_ARMA), PLUGIN) + template
           + "Priority:\n  Male: 10\n  Female: 10\n"
           "WeightSliderEnabled:\n  Male: False\n  Female: False\n"
-          + "".join("%s:\n  Male:\n    File: Protean\\Blade\\Sleeve_M.nif\n"
-                    "  Female:\n    File: Protean\\Blade\\Sleeve_F.nif\n" % field
-                    for field in ("WorldModel", "FirstPersonModel"))
+          + "WorldModel:\n  Male:\n    File: Protean\\Blade\\Sleeve_M.nif\n"
+            "  Female:\n    File: Protean\\Blade\\Sleeve_F.nif\n" + no_first
           + "AdditionalRaces:\n" + "".join("- %s\n" % r for r in CLAW_RACES))
     write(os.path.join(y, "Armors", "Protean_BladeSleeve - %s_%s.yaml" % (fid(BLADE_SLEEVE_ARMO), PLUGIN)),
           "FormKey: %s:%s\nEditorID: Protean_BladeSleeve\n" % (fid(BLADE_SLEEVE_ARMO), PLUGIN)
@@ -777,9 +781,8 @@ def main():
               "FormKey: %s:%s\nEditorID: Protean_HammerfistAA_%s\n" % (fid(HAMMERFIST_ARMA[side]), PLUGIN, side) + template
               + "Priority:\n  Male: 10\n  Female: 10\n"
               "WeightSliderEnabled:\n  Male: False\n  Female: False\n"
-              + "".join("%s:\n  Male:\n    File: Protean\\Hammerfist\\Arm_%s_M.nif\n"
-                        "  Female:\n    File: Protean\\Hammerfist\\Arm_%s_F.nif\n" % (field, side, side)
-                        for field in ("WorldModel", "FirstPersonModel"))
+              + "WorldModel:\n  Male:\n    File: Protean\\Hammerfist\\Arm_%s_M.nif\n"
+                "  Female:\n    File: Protean\\Hammerfist\\Arm_%s_F.nif\n" % (side, side) + no_first
               + "AdditionalRaces:\n" + "".join("- %s\n" % r for r in CLAW_RACES))
         write(os.path.join(y, "Armors", "Protean_HammerfistArm_%s - %s_%s.yaml" % (side, fid(HAMMERFIST_ARMO[side]), PLUGIN)),
               "FormKey: %s:%s\nEditorID: Protean_HammerfistArm_%s\n" % (fid(HAMMERFIST_ARMO[side]), PLUGIN, side)
@@ -832,9 +835,8 @@ def main():
           "FormKey: %s:%s\nEditorID: Protean_ShieldSleeveAA\n" % (fid(SHIELD_SLEEVE_ARMA), PLUGIN) + template
           + "Priority:\n  Male: 10\n  Female: 10\n"
           "WeightSliderEnabled:\n  Male: False\n  Female: False\n"
-          + "".join("%s:\n  Male:\n    File: Protean\\Shield\\Sleeve_M.nif\n"
-                    "  Female:\n    File: Protean\\Shield\\Sleeve_F.nif\n" % field
-                    for field in ("WorldModel", "FirstPersonModel"))
+          + "WorldModel:\n  Male:\n    File: Protean\\Shield\\Sleeve_M.nif\n"
+            "  Female:\n    File: Protean\\Shield\\Sleeve_F.nif\n" + no_first
           + "AdditionalRaces:\n" + "".join("- %s\n" % r for r in CLAW_RACES))
     write(os.path.join(y, "Armors", "Protean_ShieldSleeve - %s_%s.yaml" % (fid(SHIELD_SLEEVE_ARMO), PLUGIN)),
           "FormKey: %s:%s\nEditorID: Protean_ShieldSleeve\n" % (fid(SHIELD_SLEEVE_ARMO), PLUGIN)
@@ -848,9 +850,8 @@ def main():
               "FormKey: %s:%s\nEditorID: Protean_ClawsAA_%s\n" % (fid(arma), PLUGIN, side) + template
               + "Priority:\n  Male: 10\n  Female: 10\n"
               "WeightSliderEnabled:\n  Male: False\n  Female: False\n"
-              + "".join("%s:\n  Male:\n    File: Protean\\Claws\\Claws_%s_M.nif\n"
-                        "  Female:\n    File: Protean\\Claws\\Claws_%s_F.nif\n" % (field, side, side)
-                        for field in ("WorldModel", "FirstPersonModel"))  # the same model in 1st person
+              + "WorldModel:\n  Male:\n    File: Protean\\Claws\\Claws_%s_M.nif\n"
+                "  Female:\n    File: Protean\\Claws\\Claws_%s_F.nif\n" % (side, side) + no_first
               + "AdditionalRaces:\n" + "".join("- %s\n" % r for r in CLAW_RACES))
         write(os.path.join(y, "Armors", "Protean_Claws_%s - %s_%s.yaml" % (side, fid(armo), PLUGIN)),
               "FormKey: %s:%s\nEditorID: Protean_Claws_%s\n" % (fid(armo), PLUGIN, side)

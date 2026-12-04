@@ -135,3 +135,5 @@ if __name__ == "__main__":
     build_sleeve("M")
     build_sleeve("F")
     build_empty()
+    import unslot_meshes  # no body-slot partitions on the 3rd-person pieces (src/Wear.cpp)
+    unslot_meshes.main()

@@ -11,6 +11,7 @@
 #include "Blade.h"
 #include "Evolve.h"
 #include "Registry.h"
+#include "Wear.h"
 
 namespace protean::Hammerfist
 {
@@ -20,14 +21,13 @@ namespace protean::Hammerfist
 
 		struct Side
 		{
-			bool                                      left;
-			RE::BGSBipedObjectForm::BipedObjectSlot   slot;
-			const char*                               firstName;
-			const char*                               firstModel;
+			bool        left;
+			const char* firstName;
+			const char* firstModel;
 		};
 		constexpr Side kSides[] = {
-			{ false, RE::BGSBipedObjectForm::BipedObjectSlot::kModChestSecondary, "ProteanHammerfist1st_R", "Protean\\Hammerfist\\Arm1st_R_{}.nif" },  // 56
-			{ true, RE::BGSBipedObjectForm::BipedObjectSlot::kModMisc2, "ProteanHammerfist1st_L", "Protean\\Hammerfist\\Arm1st_L_{}.nif" },             // 60
+			{ false, "ProteanHammerfist1st_R", "Protean\\Hammerfist\\Arm1st_R_{}.nif" },  // body slot 56 when free (Wear)
+			{ true, "ProteanHammerfist1st_L", "Protean\\Hammerfist\\Arm1st_L_{}.nif" },   // 60
 		};
 
 		float Dial(std::string_view a_name, float a_fallback) { return Registry::Get().Dial(a_name, a_fallback); }
@@ -47,24 +47,18 @@ namespace protean::Hammerfist
 			const auto  ws = st ? st->GetWeaponState() : WS::kSheathed;
 			const bool  want = a_p->GetEquippedObject(a_side.left) == a_weapon && ws == WS::kDrawn;
 			Blade::HangFirstPerson(a_p, a_side.firstName, a_side.firstModel, want, a_side.left ? "hammerfist left" : "hammerfist right");
-			const bool worn = a_p->GetWornArmor(a_side.slot) == a_arm;
-			auto*      mgr = RE::ActorEquipManager::GetSingleton();
-			if (want && !worn) {
-				if (Count(a_p, a_arm) == 0) {
-					a_p->AddObjectToContainer(a_arm, nullptr, 1, nullptr);
-				}
-				mgr->EquipObject(a_p, a_arm, nullptr, 1, nullptr, false, false, false, true);
-				logger::info("hammerfist: {} arm grows", a_side.left ? "left" : "right");
+			const char* hand = a_side.left ? "left" : "right";
+			switch (Wear::Set(a_p, a_arm, want, a_side.left ? "hammerfist left arm" : "hammerfist right arm")) {
+			case Wear::Change::kOn:
+				logger::info("hammerfist: {} arm grows", hand);
 				Blade::SleeveSound(a_p, true, "hammerfist");
-			} else if (!want) {
-				if (worn) {
-					mgr->UnequipObject(a_p, a_arm, nullptr, 1, nullptr, false, true, false, true);
-					logger::info("hammerfist: {} arm goes back", a_side.left ? "left" : "right");
-					Blade::SleeveSound(a_p, false, "hammerfist");
-				}
-				if (const auto n = Count(a_p, a_arm); n > 0) {
-					a_p->RemoveItem(a_arm, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
-				}
+				break;
+			case Wear::Change::kOff:
+				logger::info("hammerfist: {} arm goes back", hand);
+				Blade::SleeveSound(a_p, false, "hammerfist");
+				break;
+			default:
+				break;
 			}
 		}
 

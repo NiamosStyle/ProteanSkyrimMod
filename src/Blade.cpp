@@ -11,6 +11,7 @@
 
 #include "Evolve.h"
 #include "Registry.h"
+#include "Wear.h"
 
 #undef GetObject  // windows.h renames it to GetObjectA, which hides BGSDefaultObjectManager::GetObject
 
@@ -331,24 +332,17 @@ namespace protean::Blade
 			// draw is done and goes back the moment the sheathe starts
 			const bool want = a_p->GetEquippedObject(false) == a_blade && ws == WS::kDrawn;
 			FirstPerson(a_p, want);
-			const bool worn = a_p->GetWornArmor(RE::BGSBipedObjectForm::BipedObjectSlot::kModShoulder) == a_sleeve;
-			auto*      mgr = RE::ActorEquipManager::GetSingleton();
-			if (want && !worn) {
-				if (Count(a_p, a_sleeve) == 0) {
-					a_p->AddObjectToContainer(a_sleeve, nullptr, 1, nullptr);
-				}
-				mgr->EquipObject(a_p, a_sleeve, nullptr, 1, nullptr, false, false, false, true);
+			switch (Wear::Set(a_p, a_sleeve, want, "blade sleeve")) {  // body slot 57 when free
+			case Wear::Change::kOn:
 				logger::info("blade: grows (weapon state {})", static_cast<int>(ws));
 				SleeveSound(a_p, true, "blade");
-			} else if (!want) {
-				if (worn) {
-					mgr->UnequipObject(a_p, a_sleeve, nullptr, 1, nullptr, false, true, false, true);
-					logger::info("blade: goes back (weapon state {})", static_cast<int>(ws));
-					SleeveSound(a_p, false, "blade");
-				}
-				if (const auto n = Count(a_p, a_sleeve); n > 0) {
-					a_p->RemoveItem(a_sleeve, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
-				}
+				break;
+			case Wear::Change::kOff:
+				logger::info("blade: goes back (weapon state {})", static_cast<int>(ws));
+				SleeveSound(a_p, false, "blade");
+				break;
+			default:
+				break;
 			}
 		}
 

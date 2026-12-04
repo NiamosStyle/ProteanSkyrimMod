@@ -11,6 +11,7 @@
 #include "Blade.h"
 #include "Evolve.h"
 #include "Registry.h"
+#include "Wear.h"
 
 namespace protean::Claws
 {
@@ -74,31 +75,19 @@ namespace protean::Claws
 			return it != counts.end() ? it->second : 0;
 		}
 
-		void Wear(RE::PlayerCharacter* a_p, RE::TESObjectARMO* a_piece, RE::BGSBipedObjectForm::BipedObjectSlot a_slot, bool a_on,
-			const char* a_hand)
+		void Put(RE::PlayerCharacter* a_p, RE::TESObjectARMO* a_piece, bool a_on, const char* a_hand, const char* a_tag)
 		{
-			if (!a_piece) {
-				return;
-			}
-			auto*      mgr = RE::ActorEquipManager::GetSingleton();
-			const bool worn = a_p->GetWornArmor(a_slot) == a_piece;
-			if (a_on && !worn) {
-				if (Count(a_p, a_piece) == 0) {
-					a_p->AddObjectToContainer(a_piece, nullptr, 1, nullptr);
-				}
-				// no prevent-removal lock (see Shift::RestoreGear): unequipping the weapon takes the piece off
-				mgr->EquipObject(a_p, a_piece, nullptr, 1, nullptr, false, false, false, true);
+			switch (Wear::Set(a_p, a_piece, a_on, a_tag)) {
+			case Wear::Change::kOn:
 				logger::info("claws: {} hand on", a_hand);
 				Blade::SleeveSound(a_p, true, "claws");  // the sleeves' grow sound (user, 2026-11-14: the claws had none)
-			} else if (!a_on) {
-				if (worn) {
-					mgr->UnequipObject(a_p, a_piece, nullptr, 1, nullptr, false, true, false, true);
-					logger::info("claws: {} hand off", a_hand);
-					Blade::SleeveSound(a_p, false, "claws");
-				}
-				if (const auto n = Count(a_p, a_piece); n > 0) {
-					a_p->RemoveItem(a_piece, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
-				}
+				break;
+			case Wear::Change::kOff:
+				logger::info("claws: {} hand off", a_hand);
+				Blade::SleeveSound(a_p, false, "claws");
+				break;
+			default:
+				break;
 			}
 		}
 
@@ -109,16 +98,15 @@ namespace protean::Claws
 
 		struct Side
 		{
-			bool                                    left;
-			RE::BGSBipedObjectForm::BipedObjectSlot slot;
-			const char*                             firstName;
-			const char*                             firstModel;
-			const char*                             hand;
-			const char*                             tag;
+			bool        left;
+			const char* firstName;
+			const char* firstModel;
+			const char* hand;
+			const char* tag;
 		};
 		constexpr Side kSides[] = {
-			{ false, RE::BGSBipedObjectForm::BipedObjectSlot::kModArmRight, "ProteanClaws1st_R", "Protean\\Claws\\Claws1st_R_{}.nif", "right", "claws right" },  // 59
-			{ true, RE::BGSBipedObjectForm::BipedObjectSlot::kModArmLeft, "ProteanClaws1st_L", "Protean\\Claws\\Claws1st_L_{}.nif", "left", "claws left" },     // 58
+			{ false, "ProteanClaws1st_R", "Protean\\Claws\\Claws1st_R_{}.nif", "right", "claws right" },  // body slot 59 when free (Wear)
+			{ true, "ProteanClaws1st_L", "Protean\\Claws\\Claws1st_L_{}.nif", "left", "claws left" },     // 58
 		};
 
 		// The sleeve and claws (2026-11-13: the sinew arm and long claws of tools/build_claw_arms.py) are on a hand only
@@ -133,7 +121,7 @@ namespace protean::Claws
 			const auto& reg = Registry::Get();
 			for (const auto& side : kSides) {
 				const bool want = !a_allOff && drawn && a_p->GetEquippedObject(side.left) == a_weapon;
-				Wear(a_p, reg.ClawPiece(side.left), side.slot, want, side.hand);
+				Put(a_p, reg.ClawPiece(side.left), want, side.hand, side.tag);
 				Blade::HangFirstPerson(a_p, side.firstName, side.firstModel, want, side.tag);
 			}
 		}
@@ -166,8 +154,7 @@ namespace protean::Claws
 			for (auto* addon : piece->armorAddons) {
 				for (const auto sex : { RE::SEXES::kMale, RE::SEXES::kFemale }) {
 					const auto model = fmt::format("{}Claws_{}_{}.nif", g_folder, left ? 'L' : 'R', sex == RE::SEXES::kMale ? 'M' : 'F');
-					addon->bipedModels[sex].SetModel(model.c_str());
-					addon->bipedModel1stPersons[sex].SetModel(model.c_str());
+					addon->bipedModels[sex].SetModel(model.c_str());  // the 1st-person model stays empty (tools/build_plugin.py)
 				}
 			}
 		}

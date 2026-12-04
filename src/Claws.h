@@ -11,7 +11,7 @@
 namespace protean::Claws
 {
 	// Rending Claws: an empty-handed weapon for either hand. While a hand holds it DRAWN, that hand wears its claw
-	// piece (hidden armor in body slot 59 right / 58 left), so one hand can have claws and the other something else.
+	// piece (hidden armor in body slot 59 right / 58 left, or a spare one when the player's gear uses those: src/Wear.h), so one hand can have claws and the other something else.
 	// The pieces are added and taken away again, never kept in the inventory.
 	// The look (2026-11-13, the user's sculpt reference; tools/build_claw_arms.py): a sleeve of stringy sinew from the
 	// shoulder down and one long saw-toothed claw a finger, each solid, turning only at its knuckle. Before: small horn

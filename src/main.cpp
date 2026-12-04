@@ -38,6 +38,7 @@
 #include "Predator.h"
 #include "Skills.h"
 #include "Stalker.h"
+#include "Wear.h"
 
 namespace
 {
@@ -187,6 +188,7 @@ namespace
 				protean::Skills::OnGameLoaded();
 				protean::Mound::OnGameLoaded();
 				protean::Registry::Get().SettleDials(protean::State::Get().dialDefaults);
+				protean::Wear::OnGameLoaded();
 				protean::Claws::Sync();
 				protean::Call::Reset();
 				ReportAfterLoad();

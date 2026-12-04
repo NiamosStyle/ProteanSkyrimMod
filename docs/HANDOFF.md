@@ -181,6 +181,11 @@ History. Several of these rules were replaced on 2026-10-22 and later: see FACTS
 
 ## Engine findings (also in the game folder's KNOWLEDGEBASE.local.md)
 
+- **Armor whose mesh partition names another body slot is not drawn (2026-12-03, 1.7.104).** The left Hammerfist
+  (partition 60) worn in slot 52 was invisible; the same mesh with partition 52, or with a plain NiSkinInstance (no
+  partitions), showed in slot 52, and the plain one in 44 too, moving normally. The armor's (ARMO) slot mask decides
+  what is taken off; both ARMO and ARMA masks can be changed at runtime (SKSE) before equipping.
+
 - **A Papyrus call to a missing function crashes the game (2026-11-26, first Nexus bug report).** The VM's static
   dispatch (`DispatchStaticCall`, ID 104802 on 1.6.1170 and 1.7.104, same code) looks the type up, then the function
   by name, and calls a virtual on the result without a null check (+0xAE `mov rax,[rcx]`). A player on 1.6.1170
@@ -378,3 +383,38 @@ game twice (render code, Protean not in the stack).
   by the shield model's collision; ours has none). Patch now on all 8 calls of the apply-hit function (+6CA640) and a
   Protean rule blocks bows/crossbows within Protean_ShieldWardAngle. Each arrow passes twice (+6CD798, then +66A35D,
   same HitData); b9d5102 stops the second charge (recheck: 5 Stamina per arrow).
+
+## 2026-12-03: arm pieces no longer take off the player's clothes (bug report, 1.7.104)
+
+- Report: "Hammerfist makes their clothes come off if they use both Hammerfists at once". Cause: every arm piece is
+  hidden armor in a fixed spare body slot (Hammerfist 56/60, claws 59/58, Blade 57, Shield 54, Tendril 48/61), and mod
+  outfits use those same slots; the game takes off whatever shares a slot, and the per-frame check then took off
+  anything the player put back on. Reproduced with vanilla only: SKSE `Armor.AddSlotToMask` (memory only) put slot 60
+  on the worn Shrouded Armor; drawing both Hammerfists took it off and it stayed off.
+- User's choice (option B, over a slot setting players would not understand, or hanging the 3rd-person models on the
+  skeleton): `src/Wear.cpp` puts each piece in its own slot when nothing worn uses it, else in the first spare slot
+  (44-61, not 50/51) that nothing uses, by setting the ARMO and ARMA slot masks at runtime just before it goes on. A
+  piece the player's new gear pushes off goes back on in another slot the next frame, with no grow or sound. Both are
+  logged ("slot 56 is worn by '...': goes on in slot 44"); if every spare slot is worn it keeps its own and warns.
+- Needed for that: the 20 3rd-person arm meshes carry no body-slot partition (`tools/unslot_meshes.py`, run by every
+  arm build script), and the six non-Tendril arm addons have an empty 1st-person model as the Tendril's had (the game
+  draws slot 61 in 1st person; a piece moved there would show twice).
+- VERIFIED 2026-12-03 on 1.7.104 (user): armor with slots 56+60 stays on with both fists showing (44, 45); re-equipping
+  the armor with 44 added while drawn moved the right fist to 46, no sound; then armor blocking 48/54/57/58/59/61 too:
+  claws, Blade, Shield and Tendril all moved, armor stayed on, 3rd and 1st person right. NOT yet seen: the 1.6.1170
+  copy.
+- Guards added after a review of what could go wrong (user: "add both guards"), all VERIFIED 2026-12-03 unless noted:
+  - Slots the body itself fills (the skin's models, where body mods hang parts, often 52) count as used, and 52 is the
+    last spare tried. Test: skin addons given slot 44 in memory, armor 56+60: fists went to 45 and 46.
+  - A piece the game refuses is tried 5 times, then left off with one warning until next put away (NOT tested: nothing
+    known makes the game refuse one).
+  - After a load each worn piece is checked once (`Wear::OnGameLoaded`, `Crowded`): moved slots are not saved, so a save
+    made with the fists moved loaded them back in 56/60 beside the armor using those slots, and NEITHER fist was drawn
+    (seen before the fix). Now they are taken off and put on in a free slot, quietly. Test (a fresh launch imitated in
+    one session: fists drawn in 44/45, quicksave, their records set back to 56/60, quickload): both fists showed,
+    log "after the load it shares slot 56 with 'Shrouded Armor': moved".
+- Also verified: a normal session (no clash) keeps every piece in its own slot; changing into an animal with the moved
+  fists drawn and back: armor back on, the two expected "no longer in the inventory" warnings only.
+- Seen while testing, NOT from this change (already in the earlier session's log, same DLL): repeated "colour masks:
+  the game keeps an overlay list now (RaceMenu?)" warnings, and once a block of "colour mask ... was labelled type 0:
+  set back" on changing into an animal (src/Face.cpp RebuildMasks). Worth a look separately.

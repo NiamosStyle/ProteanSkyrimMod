@@ -12,6 +12,7 @@
 #include "Evolve.h"
 #include "Registry.h"
 #include "Shift.h"
+#include "Wear.h"
 
 namespace protean::Tendril
 {
@@ -46,15 +47,14 @@ namespace protean::Tendril
 		// resting harpoon beside the 1st-person spike).
 		struct Side
 		{
-			bool                                    left;
-			RE::BGSBipedObjectForm::BipedObjectSlot slot;
-			const char*                             firstName;
-			const char*                             firstModel;
-			const char*                             tag;
+			bool        left;
+			const char* firstName;
+			const char* firstModel;
+			const char* tag;
 		};
 		constexpr Side kSides[] = {
-			{ false, RE::BGSBipedObjectForm::BipedObjectSlot::kModMisc1, "ProteanTendril1st_R", "Protean\\Tendril\\Sleeve1st_R_{}.nif", "tendril sleeve right" },  // 48
-			{ true, RE::BGSBipedObjectForm::BipedObjectSlot::kFX01, "ProteanTendril1st_L", "Protean\\Tendril\\Sleeve1st_L_{}.nif", "tendril sleeve left" },       // 61
+			{ false, "ProteanTendril1st_R", "Protean\\Tendril\\Sleeve1st_R_{}.nif", "tendril sleeve right" },  // body slot 48 when free (Wear)
+			{ true, "ProteanTendril1st_L", "Protean\\Tendril\\Sleeve1st_L_{}.nif", "tendril sleeve left" },    // 61
 		};
 
 		// dev 'tendrilaim <seconds>': where the 1st-person hands point while the Tendril is ready and as it is thrown, in
@@ -84,13 +84,6 @@ namespace protean::Tendril
 			}
 		}
 
-		std::int32_t Count(RE::PlayerCharacter* a_p, RE::TESBoundObject* a_item)
-		{
-			const auto counts = a_p->GetInventoryCounts([a_item](RE::TESBoundObject& a_obj) { return &a_obj == a_item; });
-			const auto it = counts.find(a_item);
-			return it != counts.end() ? it->second : 0;
-		}
-
 		void Sleeves(RE::PlayerCharacter* a_p, RE::SpellItem* a_spell)
 		{
 			using WS = RE::WEAPON_STATE;
@@ -101,7 +94,6 @@ namespace protean::Tendril
 			const bool  drawn = ws == WS::kDrawn;
 			const bool  human = !Shift::ActiveCreature();
 			const auto& reg = Registry::Get();
-			auto*       mgr = RE::ActorEquipManager::GetSingleton();
 			for (const auto& side : kSides) {
 				auto* rest = reg.TendrilSleeve(false, side.left);
 				auto* out = reg.TendrilSleeve(true, side.left);
@@ -114,29 +106,19 @@ namespace protean::Tendril
 				// The resting piece is no longer worn (2026-11-14: nothing while sheathed); kept here so a save that still
 				// wears it loses it.
 				auto*      want = holds && drawn ? out : nullptr;
-				auto*      worn = a_p->GetWornArmor(side.slot);
 				Blade::HangFirstPerson(a_p, side.firstName, side.firstModel, holds && drawn, side.tag);
 				for (auto* piece : { rest, out }) {
 					if (piece == want) {
 						continue;
 					}
-					if (worn == piece) {
-						mgr->UnequipObject(a_p, piece, nullptr, 1, nullptr, false, true, false, true);
-						worn = nullptr;
+					if (Wear::Set(a_p, piece, false, side.tag) == Wear::Change::kOff) {
 						logger::info("{}: goes back", side.tag);
 						if (piece == out) {
 							Blade::SleeveSound(a_p, false, side.tag);
 						}
 					}
-					if (const auto n = Count(a_p, piece); n > 0) {
-						a_p->RemoveItem(piece, n, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
-					}
 				}
-				if (want && worn != want) {
-					if (Count(a_p, want) == 0) {
-						a_p->AddObjectToContainer(want, nullptr, 1, nullptr);
-					}
-					mgr->EquipObject(a_p, want, nullptr, 1, nullptr, false, false, false, true);
+				if (want && Wear::Set(a_p, want, true, side.tag) == Wear::Change::kOn) {
 					logger::info("{}: grows (weapon state {})", side.tag, static_cast<int>(ws));
 					Blade::SleeveSound(a_p, true, side.tag);
 				}

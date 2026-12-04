@@ -19,9 +19,9 @@ WorldModel:
     File: Protean\Shield\Sleeve_F.nif
 FirstPersonModel:
   Male:
-    File: Protean\Shield\Sleeve_M.nif
+    File: Protean\Tendril\Sleeve_None.nif
   Female:
-    File: Protean\Shield\Sleeve_F.nif
+    File: Protean\Tendril\Sleeve_None.nif
 AdditionalRaces:
 - 013740:Skyrim.esm
 - 08883A:Skyrim.esm
