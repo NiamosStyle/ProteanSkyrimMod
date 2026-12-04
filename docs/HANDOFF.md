@@ -32,6 +32,11 @@ the player) for a bite on a faction friend -> frenzied + StartCombat -> Apex cal
 after its 3 s grace -> next calm frenzied it again. Fix: Provoke skips hits whose source is ApexCalm (as Apex's HitSink
 already did). Spit on a friend still provokes. VERIFIED 2026-12-03 13:49 on 1.7.104 (wolf form, kin aura on a wild wolf
 and a mudcrab ~45 s: One-Handed XP 6976.15 unchanged, 0 frenzies; one real bite: +37.8 XP, frenzied once). Deployed both MO2s.
+**Seen 2026-12-03 13:51 (low priority):** changing back from wolf logged `restore: FE006983 / FE006A35 is no longer in the
+inventory` -- the right claw ARMO (0x983) and the drawn left Tendril Sleeve (0xA35), Protean's own temporary pieces, were
+worn when the wolf shift saved the gear (8 pieces) and were taken away during the shift. Harmless, but the warning is
+noise: Shift's gear save could skip Protean's claw/sleeve pieces. DECIDED (user, 2026-12-03): claws and sleeve do NOT
+come back after changing back; the player draws them again. Nothing to fix; the two warnings are expected.
 
 **1.1.1 (2026-11-26), Papyrus check:** verified live 2026-11-26 (SKSE functions found, made-up ones logged and
 warned on screen, inherited ones found; face stolen, taken off, saved and loaded: unchanged). Packaged as
