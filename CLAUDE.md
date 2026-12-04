@@ -30,7 +30,10 @@ The code is GPL-3.0-or-later.
 - Preview look-and-feel choices live (sounds, effects, timings) before building them in.
 - Commit to git as you go; commit messages end with the Co-Authored-By / Claude-Session lines.
 - **Commit with `TZ=UTC git commit ...`** (Bash): a commit otherwise records the local time zone, which the public
-  history must not show. Check with `git log -1 --format=%ad --date=raw` (must end `+0000`).
+  history must not show. Check with `git log -1 --format=%ad --date=raw` (must end `+0000`). Tags too
+  (`TZ=UTC git tag -a ...`). A local `.git/hooks/pre-push` (not tracked: re-create it in a new clone) refuses to push
+  any commit or tag outside +0000 (added 2026-12-03, after six -0500 commits and the v1.1.4 tag were pushed from a
+  session started in the game folder, which never loads this file, and had to be rewritten and force-pushed).
 - The repo is `github.com/NiamosStyle/ProteanSkyrimMod`. The old `NiamosStyle/Protean` repo holds the pre-cleanup
   history: never push to it, make it public or share it.
 - Never hand-install third-party mods into `Data/`; the user installs mods with MO2.
