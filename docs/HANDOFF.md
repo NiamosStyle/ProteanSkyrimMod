@@ -401,8 +401,8 @@ game twice (render code, Protean not in the stack).
   draws slot 61 in 1st person; a piece moved there would show twice).
 - VERIFIED 2026-12-03 on 1.7.104 (user): armor with slots 56+60 stays on with both fists showing (44, 45); re-equipping
   the armor with 44 added while drawn moved the right fist to 46, no sound; then armor blocking 48/54/57/58/59/61 too:
-  claws, Blade, Shield and Tendril all moved, armor stayed on, 3rd and 1st person right. NOT yet seen: the 1.6.1170
-  copy.
+  claws, Blade, Shield and Tendril all moved, armor stayed on, 3rd and 1st person right. 1.6.1170 copy
+  VERIFIED too (user, 21:44): Scaled Armor given 56+60, both fists drawn, armor on, fists in 44/45.
 - Guards added after a review of what could go wrong (user: "add both guards"), all VERIFIED 2026-12-03 unless noted:
   - Slots the body itself fills (the skin's models, where body mods hang parts, often 52) count as used, and 52 is the
     last spare tried. Test: skin addons given slot 44 in memory, armor 56+60: fists went to 45 and 46.
