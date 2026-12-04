@@ -26,6 +26,25 @@ attempt (does consume see the body at all?), how Consume.cpp picks eligible bodi
 Hound is a Dawnguard undead vampire hound, ActorTypeUndead may be filtered out), whether creatures.json has it enabled,
 and the heart/ingredient path.
 
+**WAITING ON REPORTER (2026-12-04): consumed named NPCs look "bald and misshapen" with an NPC overhaul/replacer.**
+Same Nexus reporter as the 1.1.2 face bug (they use High Poly Head: their face file named `High Poly Head.esm` parts).
+Their words: "consuming named npcs appearing bald and misshapen ... I use NPC Overhaul/ Replacer and when I consume the
+body, it doesn't look the same. Is this a load order issue or not?" Not reproduced: no overhaul is installed here.
+- Diagnosis so far (`src/Face.cpp` `LookOf` / `WriteRecord`): world NPCs draw the overhaul's pre-built facegen
+  (`facegeom\<plugin>\<id>.nif` + facetint), with hair and sculpting baked in. The player's head is always rebuilt
+  live (`RegenerateHead`) from the record's head parts + sliders; `faceNPC` only lends the face geometry. Anything the
+  facegen holds that the record doesn't is lost.
+- Two candidate causes: (1) **bald**: hair baked into the facegen but not a head part in the winning record (overhaul
+  plugin loses the NPC record to a later plugin, or a facegen-only replacer), or a hair head part the live rebuild
+  can't draw; (2) **misshapen**: head sculpted / built on High Poly Head so the sliders don't rebuild it.
+- Asked the reporter for: which overhaul(s), and `SKSE/Protean.log` after consuming one affected NPC. The log's
+  `look of ...`, `face record ...` and `face files for ...: yes/no` lines show the head parts copied, the source record
+  and whether facegen was found: enough to tell (1) from (2).
+- Told them: most likely not load order (the NPC looks right in the world, so the overhaul wins there), unless another
+  plugin overrides those NPC records after the overhaul; the log will show that.
+- Optional local repro: the user installs one popular overhaul (+ HPH if needed) into the MO2 **Protean** profile via
+  MO2 (never hand-install), then consume one of its NPCs with the dev commands and compare. Not started.
+
 **1.6.1170 (2026-12-03):** tested in an isolated 1.6.1170 copy (`C:/Modding/VersionTesting/README.md`): mound, face steal +
 take off + save/load in a stolen face, all 25 perks, Shield, Hammerfist, claws, glide, wolf + save/load, perk tree: all PASS.
 **Fix (VERIFIED 2026-12-03 on 1.7.104, committed):** in animal form the Apex kin aura's calm (a spell hit
