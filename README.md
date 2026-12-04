@@ -82,7 +82,7 @@ Most weapons and powers cost Stamina. Protean is built around keeping your Stami
 
 ## Requirements
 
-- Skyrim SE **1.7.104** (the version Protean is built and tested on)
+- Skyrim SE **1.7.104** (the version Protean is built and tested on) or **1.6.1170** (tested too)
 - SKSE64, including its Scripts folder (face stealing uses SKSE's script functions; if another mod overwrites
   SKSE's `Game.pex` or `Actor.pex`, Protean warns you on screen)
 - Address Library for SKSE Plugins
