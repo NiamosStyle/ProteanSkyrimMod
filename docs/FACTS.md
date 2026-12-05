@@ -261,6 +261,21 @@ are placeholders).
     Cause it guards against: a save stores colour layers only as race-asset numbers; after loading a save made in a
     stolen face, the old position-based restore moved Mercer's war paint, eyeliner and dirt (drifts at Save33 and
     Save58). Dev: `tintdump/tintrestore <name>`, `truetake`, `truetints <dump>`, `truecheck`.
+  - **The finished head model (1.1.5, 2026-12-05):** a named NPC with finished face files (FaceGeom mesh + FaceTint
+    texture) is worn as that model: a deep copy hangs on the player's head bone (shapes in a plain node), the head the
+    game rebuilds from the head parts is hidden under it, and a 10 Hz keeper puts it back after any rebuild (load,
+    redraw, armour) and hides its hair while the hair slot is covered. Fixes NPC-overhaul faces coming out bald, dark
+    or misshapen (Pandorable ships hair only inside the face file). Generic NPCs without face files use the old path.
+    `[Face] UseFaceModel=0` turns it off. Seen: a moment of the rebuilt (bald) head on consume and on helmet off
+    (accepted). The model's hair keeps the tint it first had from the face file this session (once came back in the
+    player's own colour after off/on). Expressions/mouth do not move on it (user: players can't see their own face).
+  - **LE-format meshes (1.1.5):** a head part whose mesh (or extra part's) is in Skyrim LE's format (nif stream 83) is
+    swapped for the race's own part of that type (face, eyes, hair, brows, facial hair; others left out), and an NPC
+    whose FaceGeom mesh is LE is not named on the player's record (faceNPC). Otherwise the game's face animation
+    crashed ~1 s after consuming (Bijin SE ships LE meshes; SkyrimSE.exe+01AF7EF). Logged as warnings.
+  - **Tested replacers (1.6.1170, 2026-12-05):** Pandorable's NPCs (Fura), The Men of Winter SSE (Belethor, Runil,
+    Derkeethus, Neloth), Bijin Warmaidens/NPCs SE (Lydia, Borgakh): side by side identical, body colour matches,
+    helmet, Stolen Face off/on, save/load, animal form and back.
 - **Metamorphosis** (after Borrowed Visage): *"Out of a fight, in your own face and with full Stamina, reshape
   yourself: choose a new race, face and body, keeping your skills and perks. Every bounty on you is cleared. Uses all
   your Stamina."* Verified.
@@ -286,7 +301,7 @@ are placeholders).
 - `[Camera]`: auto camera height, shoulder offset, starting zoom.
 - `[Attacks] Translate=1`: the mouse buttons fire the animal's own attacks.
 - `[Face]`: `Enabled`, `JoinFactions` (wearing a face puts you in that person's factions), `TakeOffOnMenu`,
-  `WitnessRange` (3000, about 43 m).
+  `WitnessRange` (3000, about 43 m), `UseFaceModel` (1: wear a named NPC's finished head model).
 - `[Dev] Commands`: developer channel. **0 in the release package** (1 in the working copy).
 
 ## 11. Problems found in the mod itself (not just the docs)

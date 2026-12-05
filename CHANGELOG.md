@@ -1,6 +1,47 @@
 # Protean changelog
 
-## 1.1.4
+## 1.1.5
+
+1.1.4 was never uploaded, so this release also brings its fixes (listed under 1.1.4 below).
+
+**Fixes**
+- **Stolen faces from NPC face mods now look right.** With a mod that replaces NPC faces, a consumed person's face
+  could come out bald, darker than the body, or the wrong shape. Protean now wears the person's finished face,
+  exactly as their face mod made it: same hair, same face, same skin. Helmets still hide the hair, and the face stays
+  right through Stolen Face off and on, saves and loads, and changing into an animal and back.
+- **No more crash when consuming people from older face mods.** Some face mods (Bijin SE among them) still use meshes
+  in the old Skyrim LE format. Consuming one of their NPCs crashed the game about a second later. Protean now works
+  around those meshes, and you still get the person's face.
+
+**Tested with these face mods** (each face compared side by side with the real NPC):
+- **Pandorable's NPCs - Dawnguard** (Fura Bloodmouth, on 1.7.104): face, hair and complexion match.
+- **The Men of Winter SSE** (on 1.6.1170): Belethor, Runil (High Elf), Derkeethus (Argonian, tail and all) and
+  Neloth (Dragonborn). This mod also replaces the standard male head, body and skin, and everything matched.
+- **Bijin Warmaidens SE** and **Bijin NPCs SE** (on 1.6.1170, each with its own plugin): Lydia and Borgakh (Orc, tusks
+  and all).
+
+**Should also work** (the same kind of mod as the ones tested, but not tested themselves):
+- Other NPC overhauls that ship a plugin plus finished face files: Bijin Wives, Seranaholic, Kalilies NPCs, The
+  Ordinary Women, Northbourne NPCs and similar.
+- Face mods for the base game or any DLC, and other older face mods still using LE-format meshes.
+
+**Not tested yet** (please report how they behave):
+- **Face mods without a plugin** (only the face files are replaced).
+- **High Poly Head** and NPC packs built on it, and **Expressive Facegen Morphs**.
+- **Merged face setups made with EasyNPC**, where the plugin and the face files come from different mods.
+- **Body mods (CBBE, 3BA, BHUNP)** and skin texture mods: the face should still match, but the body under it has not
+  been checked.
+- Faces of NPCs added by mods (new followers), rather than replaced vanilla NPCs.
+
+**Notes**
+- For a second or two while a stolen face goes on, and for a moment when you take off a helmet, you may see the head
+  without its hair. It corrects itself.
+- New setting: `[Face] UseFaceModel=1` in `Protean.ini`. Setting it to 0 brings back the old way of building the
+  face, in case a face mod misbehaves with the new one.
+- Faces from LE-format face mods show up in `Protean.log` as warnings; that is expected.
+- The expressions of a stolen face don't move (you can't see your own face anyway).
+
+## 1.1.4 (never uploaded; included in 1.1.5)
 
 **Fixes**
 - **Flesh weapons no longer take off your clothes.** The claws, Hammerfists, Blade, Shield and Tendril each grow a

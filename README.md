@@ -4,7 +4,7 @@ Become a shapeshifter for Skyrim SE **1.7.104**. Consume the dead to grow strong
 you have consumed, steal the faces of the people you devour, and grow claws, blades and tendrils from your own
 flesh. Inspired by the Prototype games.
 
-Version **1.1.4**. 35 animal forms, 21 perks in three branches, 5 weapons.
+Version **1.1.5**. 35 animal forms, 21 perks in three branches, 5 weapons.
 
 ## How to start
 
@@ -97,6 +97,10 @@ Most weapons and powers cost Stamina. Protean is built around keeping your Stami
 re-equip it), install **Equip Enchantment Fix** (the "1.6.629 and newer" build). Protean puts your gear back on for
 you, and gear equipped by a mod rather than by hand is where the game sometimes drops enchantments. It was tested
 without the fix and nothing was lost, so it is not required.
+
+**NPC face mods** (Pandorable's NPCs, Bijin, The Men of Winter and the like) work with face stealing: you wear the
+person's face exactly as their mod made it. A moment of baldness while the face goes on, or when you take off a
+helmet, is normal. See the changelog for what has been tested.
 
 **A crash log every time you quit the game?** That comes from Open Animation Replacer, not Protean (it happens
 with OAR alone, even quitting from the main menu). It is harmless, but to stop it: open
