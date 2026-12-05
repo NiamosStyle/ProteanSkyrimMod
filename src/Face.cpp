@@ -1830,6 +1830,12 @@ namespace protean::Face
 					RemoveModel(p, "another face");
 				}
 				ShowRebuiltHead();
+				// not until the redraw is over: a consume plays an effect shader on the player that ends about then, and
+				// a model put on as it ended kept its face darker than the body until the next armour change (2026-12-05,
+				// twice, with and without armour; never with no effect playing)
+				if (g_redraw > 0) {
+					return;
+				}
 				static RE::FormID failed{ 0 };
 				if (!HangModel(p, want, s.bank)) {
 					if (failed != want) {
