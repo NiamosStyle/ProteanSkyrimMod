@@ -1322,7 +1322,6 @@ namespace protean::Face
 		}
 		s.bank = LookOf(a_source);
 		s.bankedNpc = a_source->GetFormID();
-		Shift::ChangeShimmer();  // covers the redraw (user's idea, 2026-12-05)
 		Wear(s.bank);
 		if (g_joinFactions) {
 			JoinFactions(a_source);
@@ -1379,7 +1378,6 @@ namespace protean::Face
 			return;
 		}
 		logger::info("=== take off the stolen face ({}) ===", a_why);
-		Shift::ChangeShimmer();
 		LeaveFactions();
 		const bool truthWhole = Whole(s.truth) || !s.own.valid || !Whole(s.own);
 		if (!truthWhole) {
@@ -1424,7 +1422,6 @@ namespace protean::Face
 		}
 		logger::info("=== wear the kept face ===");
 		s.own = OwnLook();
-		Shift::ChangeShimmer();
 		Wear(s.bank);
 		if (auto* npc = RE::TESForm::LookupByID<RE::TESNPC>(s.bankedNpc); npc && g_joinFactions) {
 			JoinFactions(npc);
