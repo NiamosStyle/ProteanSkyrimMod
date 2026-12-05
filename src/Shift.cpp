@@ -957,6 +957,12 @@ namespace protean::Shift
 			}
 		}
 
+	}
+
+	void ChangeShimmer() { PlayChangeShader(Player()); }
+
+	namespace
+	{
 		void BeginChange(Pending a_change)
 		{
 			if (g_pending) {
