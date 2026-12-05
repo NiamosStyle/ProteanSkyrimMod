@@ -77,6 +77,16 @@ body, it doesn't look the same. Is this a load order issue or not?" Not reproduc
 - The investigation (spike, diag and copy-mode dev commands) is kept on local branch `investigation/face-model`;
   main has only the clean fix.
 - User decision: facial expressions / mouth movement on the player do NOT matter (players can't see their own).
+- **User decision 2026-12-05: no shimmer for face changes.** Tried playing the animal change shimmer
+  (WerewolfTrans02FXS) when a face goes on/off, then also delaying the look by 1 s into it: the timing never
+  covered the rebuild. Both reverted. A second or two of the rebuilt (bald) head before the model goes on is
+  accepted ("people with different character model mods can just deal with the moment of baldness").
+- **On the shelf (user, 2026-12-05): keep several faces.** An optional, off-by-default F1-menu setting to keep named
+  faces instead of only the latest one. Proposed shape: ONE Stolen Face power plus a list in the F1 menu to pick
+  which kept face it wears (and forget one), not one power per face (open-ended NPCs would need runtime-renamed
+  power slots and clutter the powers menu); co-save list (old single bank migrates as entry 1); faces from removed
+  mods shown unavailable; a cap (~20). Off by default keeps the user's Prototype rule (one face, the latest victim).
+  Not to be built until the user takes it off the shelf; after the face-model fix ships.
 - **Open: body colour.** The head now has the NPC's exact complexion, but the body keeps the copied record's colour;
   for vampire Fura the body is warm tan under a grey-pale face (266). Separate item.
 - **Open: arms half-raised after loading a save made in a stolen face** (2 of 3 loads, female Fura on a male
