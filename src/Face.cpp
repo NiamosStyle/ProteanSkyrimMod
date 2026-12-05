@@ -188,6 +188,89 @@ namespace protean::Face
 			return ok;
 		}
 
+		// Is this mesh in Skyrim LE's format (stream version 83; SE's own are 100)? SE expects a head part to be
+		// its own animatable shape: a head rebuilt from an LE head part crashes the game's face animation about a
+		// second later (BSFaceGenMorphDataHead, SkyrimSE.exe+01AF7EF on 1.6.1170). Bijin SE ships its head parts
+		// unconverted. Seen 2026-12-05 (Lydia, Bijin Warmaidens SE 3.1.3). NPCs never rebuild a head that has
+		// face files, so only the player's head (wearing their parts) meets it.
+		bool OldFormatMesh(const char* a_model)
+		{
+			static std::unordered_map<std::string, bool> seen;
+			if (!a_model || !*a_model) {
+				return false;
+			}
+			std::string path = a_model;
+			std::ranges::replace(path, '/', '\\');
+			std::ranges::transform(path, path.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+			if (!path.starts_with("meshes\\")) {
+				path = "meshes\\" + path;
+			}
+			if (const auto it = seen.find(path); it != seen.end()) {
+				return it->second;
+			}
+			bool                          old = false;
+			RE::BSResourceNiBinaryStream  s(path);
+			if (s.good()) {
+				std::array<char, 64> buf{};
+				s.read(buf.data(), static_cast<std::uint32_t>(buf.size()));
+				const std::string_view head(buf.data(), buf.size());
+				if (const auto nl = head.find('\n'); nl != std::string_view::npos && nl + 17 <= buf.size() && head.starts_with("Gamebryo File Format")) {
+					std::uint32_t version{}, user{}, stream{};
+					std::memcpy(&version, buf.data() + nl + 1, 4);
+					std::memcpy(&user, buf.data() + nl + 6, 4);
+					std::memcpy(&stream, buf.data() + nl + 14, 4);
+					old = version == 0x14020007 && user == 12 && stream < 100;
+				}
+			}
+			seen.emplace(path, old);
+			return old;
+		}
+
+		// Is this NPC's finished head model in LE format? With the record naming that NPC (faceNPC) the game builds the
+		// player's head from it and animates it: the same crash (seen 2026-12-05, second Lydia test, after the parts
+		// were already swapped). Protean's own copy of the model is safe: its shapes hang in a plain node.
+		bool OldFormatFace(const RE::TESNPC* a_npc)
+		{
+			const auto* file = a_npc ? a_npc->GetFile(0) : nullptr;
+			if (!file) {
+				return false;
+			}
+			const bool light = file->recordFlags.all(RE::TESFile::RecordFlag::kSmallFile);
+			const auto local = a_npc->GetFormID() & (light ? 0xFFFu : 0xFFFFFFu);
+			return OldFormatMesh(std::format("actors\\character\\facegendata\\facegeom\\{}\\{:08x}.nif", file->GetFilename(), local).c_str());
+		}
+
+		bool OldFormatPart(const RE::BGSHeadPart* a_part)
+		{
+			if (!a_part) {
+				return false;
+			}
+			if (OldFormatMesh(a_part->GetModel())) {
+				return true;
+			}
+			for (const auto* extra : a_part->extraParts) {
+				if (extra && OldFormatMesh(extra->GetModel())) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		// The race's own head part of a type (from its character-creation list), in SE's format
+		RE::BGSHeadPart* RacePart(const RE::TESRace* a_race, bool a_female, RE::BGSHeadPart::HeadPartType a_type)
+		{
+			const auto* data = a_race ? a_race->faceRelatedData[a_female ? RE::SEXES::kFemale : RE::SEXES::kMale] : nullptr;
+			if (!data || !data->headParts) {
+				return nullptr;
+			}
+			for (auto* hp : *data->headParts) {
+				if (hp && hp->type.get() == a_type && !OldFormatPart(hp)) {
+					return hp;
+				}
+			}
+			return nullptr;
+		}
+
 		// One colour layer as stored in the plugin (TINI / TINC / TINV / TIAS).
 		struct RawLayer
 		{
@@ -416,7 +499,14 @@ namespace protean::Face
 			if (!base) {
 				return;
 			}
-			base->faceNPC = a_l.faceNpc ? RE::TESForm::LookupByID<RE::TESNPC>(a_l.faceNpc) : nullptr;
+			auto* faceNpc = a_l.faceNpc ? RE::TESForm::LookupByID<RE::TESNPC>(a_l.faceNpc) : nullptr;
+			if (faceNpc && OldFormatFace(faceNpc)) {
+				logger::warn("the finished head model of {:08X} is an LE-format mesh: the record does not name it (the game would build the "
+							 "player's head from it and its face animation crashes); the head is built from the parts",
+					a_l.faceNpc);
+				faceNpc = nullptr;
+			}
+			base->faceNPC = faceNpc;
 			if (a_l.female) {
 				base->actorData.actorBaseFlags.set(RE::ACTOR_BASE_DATA::Flag::kFemale);
 			} else {
@@ -435,9 +525,24 @@ namespace protean::Face
 			base->headRelatedData->faceDetails = a_l.faceDetails ? RE::TESForm::LookupByID<RE::BGSTextureSet>(a_l.faceDetails) : nullptr;
 
 			// a fresh head-part list owned by the player's record, never shared with another NPC
+			// An LE-format head part is swapped for the race's own of that type (see OldFormatMesh): the head the
+			// game rebuilds from the parts is hidden under the finished head model anyway.
+			const auto*                   race = RE::TESForm::LookupByID<RE::TESRace>(a_l.race);
 			std::vector<RE::BGSHeadPart*> parts;
 			for (auto id : a_l.headParts) {
-				if (auto* hp = RE::TESForm::LookupByID<RE::BGSHeadPart>(id)) {
+				auto* hp = RE::TESForm::LookupByID<RE::BGSHeadPart>(id);
+				if (hp && OldFormatPart(hp)) {
+					using T = RE::BGSHeadPart::HeadPartType;
+					const auto type = hp->type.get();
+					// only the kinds every head has a stand-in for; hairlines and other extras are left out
+					const bool swap = type == T::kFace || type == T::kEyes || type == T::kHair || type == T::kEyebrows || type == T::kFacialHair;
+					auto*      sub = swap ? RacePart(race, a_l.female, type) : nullptr;
+					logger::warn("head part {} ({:08X}) is an LE-format mesh ({}): {} (an LE head part crashes the face animation)",
+						hp->GetFormEditorID(), id, hp->GetModel(),
+						sub ? std::format("the race's own {} ({:08X}) used instead", sub->GetFormEditorID(), sub->GetFormID()) : std::string("left out"));
+					hp = sub;
+				}
+				if (hp && std::ranges::find(parts, hp) == parts.end()) {
 					parts.push_back(hp);
 				}
 			}
@@ -1620,6 +1725,20 @@ namespace protean::Face
 		RE::NiPointer<RE::NiAVObject>              g_modelBone;      // the skeleton's head bone it is bound to
 		std::vector<RE::NiPointer<RE::NiAVObject>> g_hiddenHead;     // pieces of the rebuilt head hidden under it
 		std::vector<RE::NiPointer<RE::NiAVObject>> g_modelHair;      // the model's hair pieces (hidden under helmets)
+		// The hair colour each face model's hair pieces had the first time this session they were put on (from the face
+		// file), by NPC and piece name. The model is kept at it: the game repaints every hair on the player (its own
+		// UpdateHairColor reaches the model too), and after a Stolen Face off and on the hair once came back in the
+		// player's own colour (2026-12-05, Bijin Lydia). The record's hair colour is NOT the same number (a first try
+		// set color/255 and made Lydia's hairlines half as bright), so the face file's own value is kept instead.
+		std::map<std::pair<RE::FormID, std::string>, RE::NiColor> g_hairTint;
+
+		RE::BSLightingShaderMaterialHairTint* HairTint(RE::NiAVObject* a_obj)
+		{
+			auto* geo = a_obj ? a_obj->AsGeometry() : nullptr;
+			auto* prop = geo ? geo->lightingShaderProp_cast() : nullptr;
+			auto* mat = prop ? prop->GetBaseMaterial() : nullptr;
+			return mat && mat->GetFeature() == RE::BSShaderMaterial::Feature::kHairTint ? static_cast<RE::BSLightingShaderMaterialHairTint*>(mat) : nullptr;
+		}
 		int                                         g_modelTick{ 0 };
 
 		RE::NiNode* Root3D(RE::PlayerCharacter* a_p)
@@ -1770,6 +1889,9 @@ namespace protean::Face
 				obj->GetFlags().set(RE::NiAVObject::Flag::kAlwaysDraw);
 				if (std::ranges::find(hair, Lower(obj->name.c_str())) != hair.end()) {
 					g_modelHair.push_back(obj);
+					if (auto* tint = HairTint(obj.get())) {
+						g_hairTint.try_emplace({ a_npc, Lower(obj->name.c_str()) }, tint->tintColor);
+					}
 				}
 				holder->AttachChild(obj.get(), true);
 			}
@@ -1861,6 +1983,17 @@ namespace protean::Face
 					h->GetFlags().set(RE::NiAVObject::Flag::kHidden);
 				} else {
 					h->GetFlags().reset(RE::NiAVObject::Flag::kHidden);
+				}
+				auto* mat = HairTint(h.get());
+				const auto kept = mat ? g_hairTint.find({ g_modelNpc, Lower(h->name.c_str()) }) : g_hairTint.end();
+				if (kept != g_hairTint.end()) {
+					auto&       tint = mat->tintColor;
+					const auto& hairWant = kept->second;
+					if (tint.red != hairWant.red || tint.green != hairWant.green || tint.blue != hairWant.blue) {
+						logger::info("face model hair colour {:.3f} {:.3f} {:.3f} -> {:.3f} {:.3f} {:.3f} ({})", tint.red, tint.green, tint.blue, hairWant.red,
+							hairWant.green, hairWant.blue, std::string(h->name.c_str()));
+						tint = hairWant;
+					}
 				}
 			}
 		}

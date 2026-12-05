@@ -81,6 +81,51 @@ body, it doesn't look the same. Is this a load order issue or not?" Not reproduc
   (WerewolfTrans02FXS) when a face goes on/off, then also delaying the look by 1 s into it: the timing never
   covered the rebuild. Both reverted. A second or two of the rebuilt (bald) head before the model goes on is
   accepted ("people with different character model mods can just deal with the moment of baldness").
+- **2026-12-05 replacer test 1: The Men of Winter SSE (Nexus 10902, V5.3, no patches) on the 1.6.1170 copy: PASS.**
+  This mod ALSO replaces the generic male head/body/hands/feet/argonian-tail meshes and skin/eye/brow/hair textures.
+  Spawned copies (placeatme), consumed by the user: Belethor (Breton, beard), Runil (High Elf, own face texture),
+  Derkeethus (Argonian: tail, hands, back to human after face off), Neloth (Dragonborn.esm face file, own texture +
+  gold eyes; setessential 0 on the base for the session). Each: face identical side by side, body matches face, iron
+  helmet hides + returns hair, Stolen Face off/on, save + load (Belethor). Log: model on, 0 bones missing, no errors.
+  Seen every time: hair gone ~a moment on consume (accepted) and on helmet OFF -- the 10 Hz keeper only notices
+  the uncovered hair slot on its next tick. **Candidate polish:** react to the helmet unequip event at once.
+  Next replacers: Bijin AIO + Bijin Fixes (56047, fixes the mod's own wrong-coloured heads), The Ordinary Women
+  (12376; reported Botox conflict = black faces/no hair, rule out before blaming us), High Poly Expressive NPCs (41107).
+- **2026-12-05 replacer test 2: Bijin Warmaidens SE 3.1.3 + Bijin NPCs SE 1.2.1 (each its own ALL-IN-ONE esp, no
+  USSEP, UNP = no body files; NOT the merged "Bijin AIO SE", NOT Bijin Fixes) on the 1.6.1170 copy.**
+  - **CRASH FOUND + FIXED (built, deployed to the test copy only, uncommitted):** Bijin SE ships its head parts AND
+    its FaceGeom nifs in LE format (stream version 83). Consuming Lydia crashed ~1 s later in the game's face
+    animation (SkyrimSE.exe+01AF7EF, R9 BSTriShape "LydiaHeadHP", BSFaceGenMorphDataHead; lock at null+0x168: an
+    LE shape is a plain BSTriShape, SE head parts must be dynamic). Two routes, both closed in `src/Face.cpp`:
+    (1) WriteRecord swaps any LE head part (OldFormatMesh reads the nif header) for the race's own part of that
+    type (face/eyes/hair/brows/facial hair; other kinds left out); (2) when the NPC's FaceGeom nif is LE, the record
+    does NOT name it (faceNPC null), else the game builds the player's head from it. Protean's own model copy is
+    safe (shapes in a plain node). Pre-existing in 1.1.4 (old path rebuilds from the same parts). Swaps are logged.
+  - Lydia PASS after the fix (ScreenShot259 in the 1.6.1170 folder: face/eyes/colour match), helmet, save/load,
+    shapeshift. Borgakh (Orc: tusks, head shape, green body) identical side by side (ScreenShot260).
+  - **Seen once:** after Stolen Face off/on (same session as two Lydia copies), the model's hair came back in the
+    player's own hair colour; after a load, off/on was fine. Not reproduced.
+  - **Hair-colour guard, take 1 (WRONG, was deployed, now REPLACED by take 2, DLL md5 0896d0ea...):** the keeper set
+    the model's HairTint material to the record's hair colour (BGSColorForm/255). Live log 11:10: it changed
+    Lydia's hairlines (LydiaHairlineHP, LydiaHairlineHP2) from the face file's 0.157 0.167 0.157 to 0.078 0.078 0.094
+    = half as bright. The face file's tint is NOT color/255. Main hair (LydiaHairHP) was untouched (not HairTint).
+  - **Take 2 (DEPLOYED to BOTH MO2s, DLL md5 39a22f4f...; VERIFIED 2026-12-05 11:23 on the test copy: Lydia worn from the save, Stolen Face off/on, hair right, NO correction lines, no crash, no new warnings):** `g_hairTint` records each
+    model hair piece's tint the FIRST time that face's model is hung this session (from the face file; right on a
+    first consume and after loads) and the keeper holds it there, logging "face model hair colour a -> b" on any
+    correction. (Done.) Was: launch
+    the test copy (save is wearing Lydia), Stolen Face off/on: expect NO "face model hair colour" lines on a clean
+    run. If take 2 misbehaves, drop the guard entirely (the bug was seen once) rather than tune it.
+  - **Uncommitted in src/Face.cpp:** LE fix (OldFormatMesh/OldFormatFace/OldFormatPart/RacePart + WriteRecord) and
+    the take-2 guard (g_hairTint/HairTint + keeper). Commit (TZ=UTC, check +0000) after take 2 is verified.
+    Backups: test copy MO2/.backups/pre-facemodel-2026-12-05 and pre-leparts-2026-12-05; main instance
+    .backups/pre-leparts-2026-12-05 (the morning face-model DLL 0b550d0b).
+  - **Then for 1.1.5:** version bump (still logs 1.1.4), CHANGELOG (face-model fix; LE-format face replacers like
+    Bijin SE no longer crash on consume), package, reply to the reporter. Still open from before: arms raised after
+    load (2/5), body colour vs face (vampire Fura), helmet-off bald moment polish (react to unequip at once).
+  - Replacer testing ENDED by the user here: Men of Winter (4 NPCs) + Bijin (Lydia, Borgakh) pass. Not done: Brelyna,
+    Frea, The Ordinary Women, High Poly Expressive NPCs. Test copy has Men of Winter + Bijin installed.
+  - Live-test notes: spawn ONE copy, the comparison copy only after the face is on (a witness copy attacks for
+    murder); SetRestrained+SetDontMove+StopCombat to freeze it; housecarls need setessential 0 (protected is fine).
 - **On the shelf (user, 2026-12-05): keep several faces.** An optional, off-by-default F1-menu setting to keep named
   faces instead of only the latest one. Proposed shape: ONE Stolen Face power plus a list in the F1 menu to pick
   which kept face it wears (and forget one), not one power per face (open-ended NPCs would need runtime-renamed
