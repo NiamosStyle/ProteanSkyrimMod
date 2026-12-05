@@ -34,19 +34,6 @@ namespace protean::Face
 		RE::PlayerCharacter* Player() { return RE::PlayerCharacter::GetSingleton(); }
 
 		void ModelTick();    // the finished head model (end of this file)
-
-		// A face put on or taken off by the player (consume, the power) changes its look a second after the change
-		// shimmer starts, as an animal change does, so the shimmer covers the redraw (user, 2026-12-05: with both at
-		// once the rebuilt head showed before the shimmer did). Everything else about the face changes at once.
-		constexpr auto kWearDelay = std::chrono::milliseconds(1000);
-		struct PendingWear
-		{
-			bool                                  on{ false };
-			State::Look                           look;
-			bool                                  own{ false };
-			std::chrono::steady_clock::time_point at{};
-		};
-		PendingWear g_pendingWear;
 		void ForgetModel();  // a load: the model and hidden pieces went with the old 3D
 
 		void LoadIni()
@@ -710,27 +697,6 @@ namespace protean::Face
 			g_redraw = kRedrawDelay;
 		}
 
-		void WearSoon(const Look& a_l, bool a_own = false)
-		{
-			g_pendingWear.on = true;
-			g_pendingWear.look = a_l;
-			g_pendingWear.own = a_own;
-			g_pendingWear.at = std::chrono::steady_clock::now() + kWearDelay;
-		}
-
-		void PendingWearTick()
-		{
-			if (!g_pendingWear.on || std::chrono::steady_clock::now() < g_pendingWear.at) {
-				return;
-			}
-			g_pendingWear.on = false;
-			if (!State::Get().active.empty()) {
-				return;  // changed into an animal meanwhile: the animal change set the body
-			}
-			Wear(g_pendingWear.look, g_pendingWear.own);
-			Dump();
-		}
-
 		// Every frame: the delayed half of Wear. The model may take a while to rebuild, so the face colours are
 		// painted more than once.
 		void RedrawTick()
@@ -1357,7 +1323,7 @@ namespace protean::Face
 		s.bank = LookOf(a_source);
 		s.bankedNpc = a_source->GetFormID();
 		Shift::ChangeShimmer();  // covers the redraw (user's idea, 2026-12-05)
-		WearSoon(s.bank);
+		Wear(s.bank);
 		if (g_joinFactions) {
 			JoinFactions(a_source);
 		}
@@ -1406,51 +1372,31 @@ namespace protean::Face
 		g_ignoreFaceFiles = a_on;
 	}
 
-	namespace
-	{
-		// a_soon: the player took it off (the power): the shimmer, then the look a second later. Otherwise (changing
-		// into an animal, which has its own shimmer and delay; the game menu; dev) the look changes at once.
-		void TakeOffFace(std::string_view a_why, bool a_soon)
-		{
-			auto& s = State::Get();
-			if (!s.disguised) {
-				return;
-			}
-			logger::info("=== take off the stolen face ({}) ===", a_why);
-			if (a_soon) {
-				Shift::ChangeShimmer();
-			}
-			const auto put = [a_soon](const Look& a_l) {
-				if (a_soon) {
-					WearSoon(a_l, true);
-				} else {
-					g_pendingWear.on = false;  // nothing queued may land after this
-					Wear(a_l, true);
-				}
-			};
-			LeaveFactions();
-			const bool truthWhole = Whole(s.truth) || !s.own.valid || !Whole(s.own);
-			if (!truthWhole) {
-				logger::error("true face has no face mesh or no eyes (a damaged copy?): the face from before the theft goes back");
-			}
-			if (s.truth.valid && truthWhole && (!s.own.valid || s.own.race == s.truth.race)) {
-				put(s.truth);  // the true face, never a copy taken when the stolen one went on
-			} else if (s.own.valid) {
-				logger::info("own race differs from the true face's (a vampire?): the face from before the theft goes back");
-				put(s.own);
-			} else {
-				logger::error("no own look saved; cannot take the stolen face off cleanly");
-			}
-			s.disguised = false;
-			Shift::ForgiveFaceCrime();
-			Shift::Notify("You wear your own face again.");
-			Dump();
-		}
-	}
-
 	void TakeOff(std::string_view a_why)
 	{
-		TakeOffFace(a_why, false);
+		auto& s = State::Get();
+		if (!s.disguised) {
+			return;
+		}
+		logger::info("=== take off the stolen face ({}) ===", a_why);
+		Shift::ChangeShimmer();
+		LeaveFactions();
+		const bool truthWhole = Whole(s.truth) || !s.own.valid || !Whole(s.own);
+		if (!truthWhole) {
+			logger::error("true face has no face mesh or no eyes (a damaged copy?): the face from before the theft goes back");
+		}
+		if (s.truth.valid && truthWhole && (!s.own.valid || s.own.race == s.truth.race)) {
+			Wear(s.truth, true);  // the true face, never a copy taken when the stolen one went on
+		} else if (s.own.valid) {
+			logger::info("own race differs from the true face's (a vampire?): the face from before the theft goes back");
+			Wear(s.own, true);
+		} else {
+			logger::error("no own look saved; cannot take the stolen face off cleanly");
+		}
+		s.disguised = false;
+		Shift::ForgiveFaceCrime();
+		Shift::Notify("You wear your own face again.");
+		Dump();
 	}
 
 	void OnPower()
@@ -1461,7 +1407,7 @@ namespace protean::Face
 			return;
 		}
 		if (s.disguised) {
-			TakeOffFace("power", true);
+			TakeOff("power");
 			return;
 		}
 		if (!s.bank.valid && s.bankedNpc) {
@@ -1479,7 +1425,7 @@ namespace protean::Face
 		logger::info("=== wear the kept face ===");
 		s.own = OwnLook();
 		Shift::ChangeShimmer();
-		WearSoon(s.bank);
+		Wear(s.bank);
 		if (auto* npc = RE::TESForm::LookupByID<RE::TESNPC>(s.bankedNpc); npc && g_joinFactions) {
 			JoinFactions(npc);
 		}
@@ -1494,7 +1440,6 @@ namespace protean::Face
 	void OnFrame()
 	{
 		g_mainThread = std::this_thread::get_id();
-		PendingWearTick();
 		RedrawTick();
 		TrueFaceTick();
 		ModelTick();
@@ -1560,7 +1505,6 @@ namespace protean::Face
 	void BeforeLoad()
 	{
 		g_redraw = 0;
-		g_pendingWear.on = false;
 		ForgetModel();
 		g_pendingTints.clear();
 	}
@@ -1865,7 +1809,7 @@ namespace protean::Face
 			g_modelTick = 0;
 			auto* p = Player();
 			auto& s = State::Get();
-			if (!p || g_pendingWear.on) {  // a face change is on its way: nothing until the look itself has changed
+			if (!p) {
 				return;
 			}
 			const RE::FormID want = g_useFaceModel && g_enabled && s.disguised && s.active.empty() && s.bank.valid ? s.bank.faceNpc : 0;
