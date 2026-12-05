@@ -1830,10 +1830,7 @@ namespace protean::Face
 					RemoveModel(p, "another face");
 				}
 				ShowRebuiltHead();
-				// not until the redraw is over: a consume plays an effect shader on the player that ends about then, and
-				// a model put on as it ended kept its face darker than the body until the next armour change (2026-12-05,
-				// twice, with and without armour; never with no effect playing)
-				if (g_redraw > 0) {
+				if (g_redraw > 0) {  // once the redraw's own repainting is over
 					return;
 				}
 				static RE::FormID failed{ 0 };
@@ -1843,6 +1840,18 @@ namespace protean::Face
 						logger::warn("face model of {:08X} could not be put on; the rebuilt head stays", want);
 					}
 					return;
+				}
+				// Then the game refreshes the player's model once. Without it the model's face drew darker than the body
+				// until the next armour change, which does the same refresh (2026-12-05: Actor.QueueNiNodeUpdate fixed it
+				// live and kept the model on; UpdateTintMaskColors did nothing, UpdateHairColor recoloured only the hair).
+				// At most once per face in 5 s, so a refresh that ever made the model go on again cannot loop.
+				static RE::FormID lastNpc{ 0 };
+				static auto       lastAt = std::chrono::steady_clock::time_point{};
+				const auto        now = std::chrono::steady_clock::now();
+				if (lastNpc != want || now - lastAt > std::chrono::seconds(5)) {
+					lastNpc = want;
+					lastAt = now;
+					CallPlayer("QueueNiNodeUpdate");
 				}
 			}
 			HideRebuiltHead(p);
