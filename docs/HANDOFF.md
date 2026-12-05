@@ -58,6 +58,32 @@ body, it doesn't look the same. Is this a load order issue or not?" Not reproduc
   player's head node after the rebuild, reapply on 3D reload): exact look, covers no-ESP replacers, real work;
   needs a live repro (user installs Pandorable's NPCs - Dawnguard in the Protean profile). (B) cheap stopgap: a
   head part whose mesh is missing is replaced by the player's own part of that type (own hair instead of bald).
+- **2026-12-05 reproduced, FIXED (built, tested live, not released).** Pandorable ships only 28 FaceGeom nifs +
+  textures; its hair records point at `Pandorable\PAN_NPCs_DG\Hair\*.nif`, never shipped. Before the fix a stolen
+  Fura was bald, dark-brown and round-faced (ScreenShot258/260 vs the real Fura 259).
+- **The fix** (`src/Face.cpp`, "the finished head model"; INI `[Face] UseFaceModel=1`): while a face with finished
+  head files is worn in human form, a keeper (10 Hz) hangs a DEEP copy of the NPC's FaceGeom nif on the player's
+  skeleton, hides the head the game rebuilt from the parts, puts the model back after any rebuild, and hides the
+  model's hair while the hair slot is covered. Verified live: Fura's face matches the real one side by side (266),
+  iron helmet hides the hair and it comes back (267), save + load keeps the head (268). Not yet checked: animal and
+  back, taking the face off, a generic bandit (no face files: old path), a no-ESP replacer, body mods (CBBE).
+- **Three engine facts found on the way** (each cost a test cycle):
+  1. A plain `Clone()` of the model is never DRAWN when the game has already built the player's head from the same
+     model (the record names that NPC). `CreateDeepCopy` fixes it. (The first spike worked only because the player
+     wore another face, so the game had not used Fura's model.) Shaders were NOT shared; the cause inside is unknown.
+  2. That game-built head keeps the model's stand-in bones (same names, never animated) under the face node; binding
+     to the first bone by name put the model at the origin. Bones are looked up outside the face node.
+  3. Never drop the list of hidden rebuilt pieces without un-hiding them: they may be shared with the game's copy.
+- The investigation (spike, diag and copy-mode dev commands) is kept on local branch `investigation/face-model`;
+  main has only the clean fix.
+- User decision: facial expressions / mouth movement on the player do NOT matter (players can't see their own).
+- **Open: body colour.** The head now has the NPC's exact complexion, but the body keeps the copied record's colour;
+  for vampire Fura the body is warm tan under a grey-pale face (266). Separate item.
+- **Open: arms half-raised after loading a save made in a stolen face** (2 of 3 loads, female Fura on a male
+  character). Not the head model (stayed raised with it switched off); a model reload (QueueNiNodeUpdate) did not
+  help; taking the face off and on again did. Theory: the load's re-wear runs before the game finishes setting up the
+  player, so the female skeleton gets the male animations. NEXT: check whether released 1.1.4 does it too (did this
+  session cause it?), then fix separately (idea: wear the face again ~2 s after a load).
 
 **1.6.1170 (2026-12-03):** tested in an isolated 1.6.1170 copy (`C:/Modding/VersionTesting/README.md`): mound, face steal +
 take off + save/load in a stolen face, all 25 perks, Shield, Hammerfist, claws, glide, wolf + save/load, perk tree: all PASS.

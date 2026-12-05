@@ -29,8 +29,12 @@ namespace protean::Face
 		bool  g_joinFactions{ true };    // [Face] JoinFactions: take on the corpse's factions (test switch)
 		float g_range{ 3000.0f };        // [Face] WitnessRange, game units
 		bool  g_enabled{ true };         // [Face] Enabled
+		bool  g_useFaceModel{ true };    // [Face] UseFaceModel: wear a named NPC's finished head model (overhauls)
 
 		RE::PlayerCharacter* Player() { return RE::PlayerCharacter::GetSingleton(); }
+
+		void ModelTick();    // the finished head model (end of this file)
+		void ForgetModel();  // a load: the model and hidden pieces went with the old 3D
 
 		void LoadIni()
 		{
@@ -44,6 +48,8 @@ namespace protean::Face
 					g_enabled = line.size() > 8 && line[8] == '1';
 				} else if (inSection && line.starts_with("TakeOffOnMenu=")) {
 					g_menuTakeOff = line.size() > 14 && line[14] == '1';
+				} else if (inSection && line.starts_with("UseFaceModel=")) {
+					g_useFaceModel = line.size() > 13 && line[13] == '1';
 				} else if (inSection && line.starts_with("JoinFactions=")) {
 					g_joinFactions = line.size() > 13 && line[13] == '1';
 				} else if (inSection && line.starts_with("WitnessRange=")) {
@@ -1433,6 +1439,7 @@ namespace protean::Face
 		g_mainThread = std::this_thread::get_id();
 		RedrawTick();
 		TrueFaceTick();
+		ModelTick();
 	}
 
 	void AfterRevert()
@@ -1495,6 +1502,7 @@ namespace protean::Face
 	void BeforeLoad()
 	{
 		g_redraw = 0;
+		ForgetModel();
 		g_pendingTints.clear();
 	}
 
@@ -1593,5 +1601,253 @@ namespace protean::Face
 			s.disguised, s.bankedNpc, p->GetRace() ? p->GetRace()->GetName() : "?",
 			base->actorData.actorBaseFlags.all(RE::ACTOR_BASE_DATA::Flag::kFemale), base->height, base->weight,
 			base->faceNPC ? base->faceNPC->GetName() : "-", static_cast<int>(base->numHeadParts), s.disguiseFactions.size(), s.exposed.size());
+	}
+
+	// ---- the finished head model -------------------------------------------------------------------
+	//
+	// Named NPCs ship a finished head model (FaceGeom nif: head, hair, brows, eyes; the face texture is named in it).
+	// NPC overhauls (Pandorable, 2026-12-05) bake hair and the sculpted head into that model only: the head parts they
+	// name point at meshes they never ship, so the head the game rebuilds for the player from those parts came out
+	// bald, dark and the wrong shape. While such a face is worn in human form, a copy of the model hangs on the
+	// player's skeleton and the rebuilt head is hidden. Checked ten times a second, so it is put back after anything
+	// rebuilds the player (a load, a redraw, armour). Expressions and the mouth do not move on it (user: players never
+	// see their own). [Face] UseFaceModel=0 turns it off. Verified live 2026-12-05 (Fura Bloodmouth, Pandorable).
+	namespace
+	{
+		constexpr auto kFaceModelName = "ProteanFaceModel";
+
+		RE::FormID                                  g_modelNpc{ 0 };  // whose model hangs on the player now (0 = none)
+		RE::NiPointer<RE::NiAVObject>              g_modelBone;      // the skeleton's head bone it is bound to
+		std::vector<RE::NiPointer<RE::NiAVObject>> g_hiddenHead;     // pieces of the rebuilt head hidden under it
+		std::vector<RE::NiPointer<RE::NiAVObject>> g_modelHair;      // the model's hair pieces (hidden under helmets)
+		int                                         g_modelTick{ 0 };
+
+		RE::NiNode* Root3D(RE::PlayerCharacter* a_p)
+		{
+			auto* r = a_p ? a_p->Get3D(false) : nullptr;
+			return r ? r->AsNode() : nullptr;
+		}
+
+		// A bone of the player's skeleton, by name. When the record names an NPC with a finished head model, the game
+		// builds the player's head from that model and keeps its stand-in bones (same names, never animated) under the
+		// face node: that subtree is skipped, and so is ours. (Binding to the first match left the model at the origin.)
+		RE::NiAVObject* FindBone(RE::NiAVObject* a_at, const RE::BSFixedString& a_name, RE::NiAVObject* a_skip)
+		{
+			if (!a_at || a_at == a_skip || (a_at->name.c_str() && std::string_view(a_at->name.c_str()) == kFaceModelName)) {
+				return nullptr;
+			}
+			if (a_at->name == a_name) {
+				return a_at;
+			}
+			if (auto* node = a_at->AsNode()) {
+				for (auto& child : node->GetChildren()) {
+					if (auto* hit = FindBone(child.get(), a_name, a_skip)) {
+						return hit;
+					}
+				}
+			}
+			return nullptr;
+		}
+
+		RE::NiAVObject* HeadBone(RE::PlayerCharacter* a_p, RE::NiNode* a_root)
+		{
+			static const RE::BSFixedString kHead{ "NPC Head [Head]" };
+			return FindBone(a_root, kHead, a_p->GetFaceNodeSkinned());
+		}
+
+		// Always shown again before being let go: a piece of the rebuilt head may be held by the game's own copy of the
+		// model, so a hidden flag left on it could hide that model everywhere it is used.
+		void ShowRebuiltHead()
+		{
+			for (auto& o : g_hiddenHead) {
+				o->GetFlags().reset(RE::NiAVObject::Flag::kHidden);
+			}
+			g_hiddenHead.clear();
+		}
+
+		void RemoveModel(RE::PlayerCharacter* a_p, std::string_view a_why)
+		{
+			auto* root = Root3D(a_p);
+			if (auto* have = root ? root->GetObjectByName(kFaceModelName) : nullptr; have && have->parent) {
+				have->parent->DetachChild2(have);
+			}
+			if (g_modelNpc) {
+				logger::info("face model of {:08X} off ({})", g_modelNpc, a_why);
+			}
+			ShowRebuiltHead();
+			g_modelHair.clear();
+			g_modelBone.reset();
+			g_modelNpc = 0;
+		}
+
+		void ForgetModel()
+		{
+			g_modelBone.reset();
+			g_modelNpc = 0;
+			ShowRebuiltHead();
+			g_modelHair.clear();
+		}
+
+		// the names (lower case) of a look's hair pieces: hair head parts and their extra parts (hairlines)
+		std::vector<std::string> HairNames(const Look& a_l)
+		{
+			std::vector<std::string> out;
+			for (auto id : a_l.headParts) {
+				auto* hp = RE::TESForm::LookupByID<RE::BGSHeadPart>(id);
+				if (!hp || hp->type != RE::BGSHeadPart::HeadPartType::kHair) {
+					continue;
+				}
+				out.push_back(Lower(hp->formEditorID.c_str()));
+				for (auto* extra : hp->extraParts) {
+					if (extra) {
+						out.push_back(Lower(extra->formEditorID.c_str()));
+					}
+				}
+			}
+			return out;
+		}
+
+		bool HangModel(RE::PlayerCharacter* a_p, RE::FormID a_npc, const Look& a_l)
+		{
+			auto*       root = Root3D(a_p);
+			auto*       npc = RE::TESForm::LookupByID<RE::TESNPC>(a_npc);
+			const auto* file = npc ? npc->GetFile(0) : nullptr;
+			if (!root || !file) {
+				return false;
+			}
+			const bool light = file->recordFlags.all(RE::TESFile::RecordFlag::kSmallFile);
+			const auto local = a_npc & (light ? 0xFFFu : 0xFFFFFFu);
+			const auto rel = std::format("actors\\character\\facegendata\\facegeom\\{}\\{:08x}.nif", file->GetFilename(), local);
+			RE::NiPointer<RE::NiNode> model;
+			if ((RE::BSModelDB::Demand(rel.c_str(), model, {}) != RE::BSResource::ErrorCode::kNone || !model) &&
+				(RE::BSModelDB::Demand(("meshes\\" + rel).c_str(), model, {}) != RE::BSResource::ErrorCode::kNone || !model)) {
+				return false;
+			}
+			// A DEEP copy. A plain Clone shares parts with the game's copy of the model, and when the game has built the
+			// player's head from that same model (the record names this NPC) such a clone is never drawn.
+			RE::NiPointer<RE::NiObject> copy;
+			model->CreateDeepCopy(copy);
+			auto* src = copy ? copy->AsNode() : nullptr;
+			if (!src) {
+				return false;
+			}
+			std::vector<RE::NiPointer<RE::NiAVObject>> shapes;
+			RE::BSVisit::TraverseScenegraphGeometries(src, [&](RE::BSGeometry* a_geo) {
+				shapes.emplace_back(a_geo);
+				return RE::BSVisit::BSVisitControl::kContinue;
+			});
+			if (shapes.empty()) {
+				return false;
+			}
+			// the shapes go into a plain node: the model's own root is a face-gen node that expects the game's animation data
+			const auto hair = HairNames(a_l);
+			auto*      skip = a_p->GetFaceNodeSkinned();
+			auto*      holder = RE::NiNode::Create();
+			holder->name = kFaceModelName;
+			int missing = 0;
+			g_modelHair.clear();
+			for (auto& obj : shapes) {
+				if (obj->parent) {
+					obj->parent->DetachChild2(obj.get());
+				}
+				auto*      geo = obj->AsGeometry();
+				auto*      skin = geo ? geo->GetGeometryRuntimeData().skinInstance.get() : nullptr;
+				const auto n = skin && skin->skinData ? skin->skinData->bones : 0u;
+				for (std::uint32_t i = 0; i < n; ++i) {
+					auto* own = skin->bones[i];
+					auto* real = own ? FindBone(root, own->name, skip) : nullptr;
+					if (!real) {
+						real = root;
+						++missing;
+					}
+					skin->bones[i] = real;
+					skin->boneWorldTransforms[i] = &real->world;
+				}
+				if (skin) {
+					skin->rootParent = root;
+				}
+				obj->GetFlags().reset(RE::NiAVObject::Flag::kHidden);
+				obj->GetFlags().set(RE::NiAVObject::Flag::kAlwaysDraw);
+				if (std::ranges::find(hair, Lower(obj->name.c_str())) != hair.end()) {
+					g_modelHair.push_back(obj);
+				}
+				holder->AttachChild(obj.get(), true);
+			}
+			root->AttachChild(holder, true);
+			RE::NiUpdateData update;
+			holder->Update(update);
+			g_modelNpc = a_npc;
+			g_modelBone.reset(HeadBone(a_p, root));
+			logger::info("face model of {:08X} on: {} ({} piece(s), {} hair, {} bone(s) not found)", a_npc, rel, shapes.size(), g_modelHair.size(), missing);
+			return true;
+		}
+
+		// hide every piece of the head the game rebuilt from the head parts (a redraw rebuilds them)
+		void HideRebuiltHead(RE::PlayerCharacter* a_p)
+		{
+			auto* face = a_p->GetFaceNodeSkinned();
+			if (!face) {
+				return;
+			}
+			RE::BSVisit::TraverseScenegraphGeometries(face, [&](RE::BSGeometry* a_geo) {
+				if (!a_geo->GetFlags().all(RE::NiAVObject::Flag::kHidden)) {
+					a_geo->GetFlags().set(RE::NiAVObject::Flag::kHidden);
+					g_hiddenHead.emplace_back(a_geo);
+				}
+				return RE::BSVisit::BSVisitControl::kContinue;
+			});
+		}
+
+		void ModelTick()
+		{
+			if (++g_modelTick < 6) {  // ten times a second is plenty
+				return;
+			}
+			g_modelTick = 0;
+			auto* p = Player();
+			auto& s = State::Get();
+			if (!p) {
+				return;
+			}
+			const RE::FormID want = g_useFaceModel && g_enabled && s.disguised && s.active.empty() && s.bank.valid ? s.bank.faceNpc : 0;
+			auto*            root = Root3D(p);
+			auto*            have = root ? root->GetObjectByName(kFaceModelName) : nullptr;
+			if (!want) {
+				if (have || g_modelNpc || !g_hiddenHead.empty()) {
+					RemoveModel(p, "not wearing such a face");
+				}
+				return;
+			}
+			if (!root || !p->Is3DLoaded()) {
+				return;
+			}
+			if (have && g_modelNpc == want && HeadBone(p, root) != g_modelBone.get()) {
+				RemoveModel(p, "the skeleton was rebuilt");
+				have = nullptr;
+			}
+			if (!have || g_modelNpc != want) {
+				if (have) {
+					RemoveModel(p, "another face");
+				}
+				ShowRebuiltHead();
+				static RE::FormID failed{ 0 };
+				if (!HangModel(p, want, s.bank)) {
+					if (failed != want) {
+						failed = want;
+						logger::warn("face model of {:08X} could not be put on; the rebuilt head stays", want);
+					}
+					return;
+				}
+			}
+			HideRebuiltHead(p);
+			const bool covered = p->GetWornArmor(RE::BGSBipedObjectForm::BipedObjectSlot::kHair) != nullptr;
+			for (auto& h : g_modelHair) {
+				if (covered) {
+					h->GetFlags().set(RE::NiAVObject::Flag::kHidden);
+				} else {
+					h->GetFlags().reset(RE::NiAVObject::Flag::kHidden);
+				}
+			}
+		}
 	}
 }
