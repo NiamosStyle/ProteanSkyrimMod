@@ -44,6 +44,20 @@ body, it doesn't look the same. Is this a load order issue or not?" Not reproduc
   plugin overrides those NPC records after the overhaul; the log will show that.
 - Optional local repro: the user installs one popular overhaul (+ HPH if needed) into the MO2 **Protean** profile via
   MO2 (never hand-install), then consume one of its NPCs with the dev commands and compare. Not started.
+- **Reporter answered 2026-12-05:** uses Kalilies, Bijin, Pandorable + some no-ESP replacers; runtime 1.5.97,
+  Protean 1.1.4. Log (pastebin SESf15U0): Fura Bloodmouth 02003363, `face files for 02003363: yes
+  (...facegeom\Dawnguard.esm\00003363.nif)`, 8 head parts copied: FemaleBrowsHuman10, HumanBeard00NoBeard,
+  PAN_HeadVampF(49002F9A), PAN_HairFura(49005744), PAN_HairLineFura, PAN_HairLine_F01, PAN_EyesVampF,
+  FemaleMouthHumanoidDefault. So the overhaul's record DID win and its hair head part WAS copied: cause (1)'s
+  "record lost" variant is ruled out. No errors. Player's own head: 00KLH_FemaleHeadNord (HPH) + many _BDO_ parts.
+- **Leading cause:** Pandorable bakes hair into the facegen and (per Nexus posts) ships no separate hair meshes, so
+  the head-part records point at meshes that don't exist; the live rebuild draws no hair (bald) and probably no
+  PAN_HeadVampF head mesh (misshapen). No-ESP replacers: record is vanilla, so the rebuild gives the vanilla look.
+  Not yet proven: next step is logging each copied head part's mesh path + whether it exists (like HasFaceFiles).
+- **Fix options:** (A) put the NPC's facegen geometry on the player's head (swap the FaceGeom nif's shapes into the
+  player's head node after the rebuild, reapply on 3D reload): exact look, covers no-ESP replacers, real work;
+  needs a live repro (user installs Pandorable's NPCs - Dawnguard in the Protean profile). (B) cheap stopgap: a
+  head part whose mesh is missing is replaced by the player's own part of that type (own hair instead of bald).
 
 **1.6.1170 (2026-12-03):** tested in an isolated 1.6.1170 copy (`C:/Modding/VersionTesting/README.md`): mound, face steal +
 take off + save/load in a stolen face, all 25 perks, Shield, Hammerfist, claws, glide, wolf + save/load, perk tree: all PASS.
