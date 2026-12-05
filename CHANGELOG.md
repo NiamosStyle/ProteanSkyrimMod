@@ -2,8 +2,6 @@
 
 ## 1.1.5
 
-1.1.4 was never uploaded, so this release also brings its fixes (listed under 1.1.4 below).
-
 **Fixes**
 - **Stolen faces from NPC face mods now look right.** With a mod that replaces NPC faces, a consumed person's face
   could come out bald, darker than the body, or the wrong shape. Protean now wears the person's finished face,
@@ -41,7 +39,7 @@
 - Faces from LE-format face mods show up in `Protean.log` as warnings; that is expected.
 - The expressions of a stolen face don't move (you can't see your own face anyway).
 
-## 1.1.4 (never uploaded; included in 1.1.5)
+## 1.1.4
 
 **Fixes**
 - **Flesh weapons no longer take off your clothes.** The claws, Hammerfists, Blade, Shield and Tendril each grow a
