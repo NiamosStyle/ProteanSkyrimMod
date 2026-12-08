@@ -20,6 +20,21 @@ sections below describe the mod as it was on their date; where a rule has since 
 
 ## Open items
 
+**Stolen Face + jail (user, 2026-12-08, 1.5.97 with Portal Spheres' jail escape): "some weirdness"; details not
+written down yet.** Ask the user what happened before looking.
+
+**Known quirk, not a bug (user, 2026-12-08):** with a man's face on, a female player still moves like a woman. A
+stolen face changes the head only; the walk/run animations come from the player's own sex. Changing that would
+mean switching the player's animation set: not planned.
+
+**PERK TREE BUG (found by the user on 1.5.97, 2026-12-08; all versions): the capstones can be bought with only ONE parent.**
+Apex is meant to need Survivor, Predator AND Stalker, Devastator to need Rending Claws, Prey's Flight AND Subtle Carapace
+(docs/FACTS.md, and the perk descriptions say "Requires ..."). Only the tree links guard them (`Protean.json`), and Custom
+Skills Framework, like vanilla, unlocks a linked perk when ANY one parent is owned. The PERK records carry no conditions
+(`tools/build_plugin.py`: "Perk records are plain"). Fix the vanilla way: HasPerk conditions on PERK 0x965 (Apex) and
+0x96C (Devastator) in build_plugin.py, so the menu greys them out. Unverified (~80%): that CSF honours PERK conditions like
+the vanilla menu; check in game on a fresh character (capstone stays locked until all three parents are owned).
+
 **NEXT SESSION (user, 2026-12-03): a Death Hound could not be consumed**, though it is in the creature table
 (`docs/creature-table.md` #17, DLC1DeathHoundRace, Death Hound Heart). Not looked into yet. First checks: the log at the
 attempt (does consume see the body at all?), how Consume.cpp picks eligible bodies (race list vs keywords: the Death
@@ -174,8 +189,11 @@ file (same ID) takes the file's face" was built and worked, then removed before 
 in RaceMenu (the file is rewritten, same ID), loading an older save would give it the newer face. The reporter fixes
 their face once in RaceMenu. Released without waiting for their `Blanc-608F013D.txt`; if it arrives and others
 report damaged saves, a narrow rule (heal only parts from plugins with spaces in their names) is the candidate.
-**Not looked at:** the reporter runs 1.5.97 and their log shows `shield: hit patch on 1 call(s) of +FFFFFFFFFFFE399F`,
-an odd-looking address; the Shield hit patch may be wrong on 1.5.97 (unverified, ~50%).
+**SOLVED 2026-12-08:** the reporter (1.5.97) logged `shield: hit patch on 1 call(s) of +FFFFFFFFFFFE399F`: another mod
+had hooked the melee hit call first, so the target read from it was that mod's hook and only 1 of 8 calls was
+patched (arrows passed the Shield). Same with Portal Spheres' Hollow Body (all versions). Fixed: the target is found
+by id (RELOCATION_ID(37633, 38586)), and a taken melee call gets ProcessHitChained. Verified on 1.5.97 and 1.7.104,
+with and without Portal Spheres.
 
 **1.1.4 (2026-12-02), hitches going down stairs:** the user noticed stairs going down were not smooth since the glide
 work. Cause: `Flight::KeepFall` (3992425, 2026-10-24) acted on any time without support, and stepping down stairs

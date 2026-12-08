@@ -1,5 +1,29 @@
 # Protean changelog
 
+## Unreleased
+
+**New**
+- **Choose whether a consumed person's face goes on.** A new switch, "Wear the face of a person you consume", in the
+  Protean page's Consuming section (SKSE Menu Framework). Off, the face is kept and you put it on when you like by
+  casting Stolen Face. Without Menu Framework, set `WearOnConsume=0` under `[Face]` in Protean.ini. On by default, so
+  nothing changes unless you switch it.
+
+**Fixes**
+- **The Shield blocks arrows again when another mod hooks the same hit.** With Portal Spheres (Hollow Body) or some
+  combat mods installed, the Shield only stopped melee: arrows and other projectiles went through it. Both mods now
+  work together.
+- **No more extra flesh weapons after jail.** Jail (or a chest) took the Blade, Hammerfists, Shield or claws, Protean
+  grew new ones, and the old ones came back too. Extras are now removed; the ones you have equipped stay in your hands.
+
+**Skyrim SE 1.5.97**
+- Partly tested on 1.5.97 (needs the "Custom Skills Framework for 1.5.97" file): the Strange Mound, buying perks, the
+  Shield, stealing faces, shifting, double jump, speed and gliding work. Testing continues before it is announced.
+
+**Note**
+- Saves made with this version keep a little more Protean data. Protean 1.1.5 and older cannot read it: keep the
+  newer version once you have saved with it.
+- Release check: the plugin must keep header 1.70 and FormIDs 0x800-0xFFF, so it still loads on 1.5.97.
+
 ## 1.1.5
 
 **Fixes**

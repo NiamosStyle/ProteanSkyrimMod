@@ -55,6 +55,12 @@ files = {name.replace("\\", "/"): path for name, path in files.items()}
 for name, path in files.items():
     if not os.path.isfile(path):
         sys.exit("missing " + path)
+# the plugin must load on 1.5.97 too: header 1.70, new FormIDs 0x800-0xFFF (tools/check_plugin_version.py)
+from check_plugin_version import check  # noqa: E402
+problems, summary = check(files["Protean.esp"])
+print(summary)
+if problems:
+    sys.exit("\n".join(problems))
 
 ini = open(os.path.join(ROOT, "data", "SKSE", "Plugins", "Protean.ini"), encoding="utf-8").read()
 ini = re.sub(r"(\[Dev\][^\[]*?Commands=)1", r"\g<1>0", ini, flags=re.S)  # the dev channel is OFF in a release
