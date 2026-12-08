@@ -415,9 +415,14 @@ namespace protean::Blade
 		static float sinceGive = 0.0f;
 		if ((sinceGive += step) >= 2.0f) {
 			sinceGive = 0.0f;
-			if (Evolve::Has(kPerk) && Count(p, blade) == 0) {
+			if (const auto n = Count(p, blade); Evolve::Has(kPerk) && n == 0) {
 				p->AddObjectToContainer(blade, nullptr, 1, nullptr);
 				logger::info("blade: the perk gives the Blade");
+			} else if (n > 1) {
+				// extras: a jail (or a chest) took the Blade, the perk gave a new one, and the old one came back
+				// (user, 2026-12-08). No extra-data list = plain copies only; the worn one keeps its ExtraWorn.
+				p->RemoveItem(blade, n - 1, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+				logger::info("blade: {} extra Blade(s) removed", n - 1);
 			}
 		}
 	}

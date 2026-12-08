@@ -202,8 +202,17 @@ namespace protean::Claws
 	void Give()
 	{
 		auto* p = RE::PlayerCharacter::GetSingleton();
-		if (auto* weapon = Registry::Get().ClawWeapon(); p && weapon && Count(p, weapon) < 2) {
-			p->AddObjectToContainer(weapon, nullptr, 2 - Count(p, weapon), nullptr);  // one for each hand
+		auto* weapon = Registry::Get().ClawWeapon();
+		if (!p || !weapon) {
+			return;
+		}
+		if (const auto n = Count(p, weapon); n < 2) {
+			p->AddObjectToContainer(weapon, nullptr, 2 - n, nullptr);  // one for each hand
+		} else if (n > 2) {
+			// extras (a jail or a chest took them and gave them back after new ones were made, user 2026-12-08).
+			// No extra-data list = plain copies only; worn ones keep their ExtraWorn.
+			p->RemoveItem(weapon, n - 2, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+			logger::info("claws: {} extra claw(s) removed", n - 2);
 		}
 	}
 }

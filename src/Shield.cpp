@@ -173,6 +173,22 @@ namespace protean::Shield
 			}
 		};
 
+		// The melee call when another mod hooked it before Protean (Portal Spheres' Hollow Body hooks this very call,
+		// and so do some combat mods): it no longer leads straight to the game's function, so it gets its own hook that
+		// goes on to whatever was there, and both mods keep working. Same blocking as ProcessHit.
+		struct ProcessHitChained
+		{
+			static void thunk(RE::Actor* a_target, RE::HitData& a_hit)
+			{
+				auto* p = RE::PlayerCharacter::GetSingleton();
+				if (p && a_target == p) {
+					ProcessHit::Block(p, a_hit, reinterpret_cast<std::uintptr_t>(_ReturnAddress()));
+				}
+				func(a_target, a_hit);
+			}
+			static inline REL::Relocation<decltype(thunk)> func;
+		};
+
 		// ---- the ward: a hostile spell from the front, while blocking, does nothing (MagicTarget::AddTarget refused)
 		std::mutex                                                        g_wardLock;
 		std::map<std::pair<RE::FormID, RE::FormID>, std::chrono::steady_clock::time_point> g_warded;  // caster, spell -> when paid
@@ -290,11 +306,16 @@ namespace protean::Shield
 			REL::Relocation<std::uintptr_t> fn{ RELOCATION_ID(37673, 38627) };
 			const auto site = fn.address() + REL::Relocate(0x3C0, 0x4A8);
 			if (*reinterpret_cast<const std::uint8_t*>(site) == 0xE8) {
-				// the function that call reaches (it applies a worked-out hit). The melee swing calls it from the site
-				// above; arrows and other projectiles call it from elsewhere and went through unblocked (user,
-				// 2026-11-19). Every call to it in the game's code gets the same patch.
+				// The game's function that applies a worked-out hit. The melee swing calls it from the site above;
+				// arrows and other projectiles call it from elsewhere and went through unblocked (user, 2026-11-19), so
+				// every call to it in the game's code gets the patch. It is found by its own id (1.5.97 37633 =
+				// +626400, AE 38586; matched on the code 2026-12-08), NOT read from the call at the site: when another
+				// mod hooks that call first (Portal Spheres' Hollow Body does, as do some combat mods), the call leads
+				// to that mod's hook, and the scan then found 1 call instead of 8, so arrows passed the Shield (a 1.5.97
+				// player's log, 2026-12; reproduced with Portal Spheres 2026-12-08).
 				const auto base = REL::Module::get().base();
-				const auto target = site + 5 + *reinterpret_cast<const std::int32_t*>(site + 1);
+				const auto target = REL::Relocation<std::uintptr_t>{ RELOCATION_ID(37633, 38586) }.address();
+				const auto siteTarget = site + 5 + *reinterpret_cast<const std::int32_t*>(site + 1);
 				const auto text = REL::Module::get().segment(REL::Segment::textx);
 				const auto* b = reinterpret_cast<const std::uint8_t*>(text.address());
 				std::vector<std::uintptr_t> sites;
@@ -306,19 +327,19 @@ namespace protean::Shield
 						}
 					}
 				}
-				if (std::ranges::find(sites, site) == sites.end()) {
-					sites.push_back(site);
-				}
-				SKSE::AllocTrampoline(14 * sites.size());
+				const bool siteTaken = siteTarget != target;  // another mod's hook sits at the melee call
+				SKSE::AllocTrampoline(14 * (sites.size() + 1));
+				ProcessHit::func = target;
 				std::string list;
 				for (auto at : sites) {
-					const auto was = SKSE::GetTrampoline().write_call<5>(at, ProcessHit::thunk);
-					if (!ProcessHit::func.address()) {
-						ProcessHit::func = was;
-					}
+					SKSE::GetTrampoline().write_call<5>(at, ProcessHit::thunk);
 					list += std::format(" +{:X}{}", at - base, at == site ? " (melee)" : "");
 				}
-				logger::info("shield: hit patch on {} call(s) of +{:X}:{}", sites.size(), target - base, list);
+				if (siteTaken) {
+					ProcessHitChained::func = SKSE::GetTrampoline().write_call<5>(site, ProcessHitChained::thunk);
+					list += std::format(" +{:X} (melee, chained to another mod's hook)", site - base);
+				}
+				logger::info("shield: hit patch on {} call(s) of +{:X}:{}", sites.size() + (siteTaken ? 1 : 0), target - base, list);
 			} else {
 				logger::warn("shield: no call at +{:X} (byte {:02X}); the hit patch is not written",
 					site - REL::Module::get().base(), *reinterpret_cast<const std::uint8_t*>(site));
@@ -345,9 +366,14 @@ namespace protean::Shield
 		static float since = 0.0f;
 		if ((since += a_delta) >= 2.0f) {
 			since = 0.0f;
-			if (Evolve::Has(kPerk) && Count(p, shield) == 0) {
+			if (const auto n = Count(p, shield); Evolve::Has(kPerk) && n == 0) {
 				p->AddObjectToContainer(shield, nullptr, 1, nullptr);
 				logger::info("shield: the perk gives the Shield");
+			} else if (n > 1) {
+				// extras: a jail (or a chest) took the Shield, the perk gave a new one, and the old one came back
+				// (user, 2026-12-08). No extra-data list = plain copies only; the worn one keeps its ExtraWorn.
+				p->RemoveItem(shield, n - 1, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+				logger::info("shield: {} extra Shield(s) removed", n - 1);
 			}
 		}
 	}

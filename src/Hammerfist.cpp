@@ -269,9 +269,14 @@ namespace protean::Hammerfist
 		static float sinceGive = 0.0f;
 		if ((sinceGive += 0.25f) >= 2.0f) {
 			sinceGive = 0.0f;
-			if (Evolve::Has(kPerk) && Count(p, weapon) < 2) {
-				p->AddObjectToContainer(weapon, nullptr, 2 - Count(p, weapon), nullptr);
+			if (const auto n = Count(p, weapon); Evolve::Has(kPerk) && n < 2) {
+				p->AddObjectToContainer(weapon, nullptr, 2 - n, nullptr);
 				logger::info("hammerfist: the perk gives the Hammerfists");
+			} else if (n > 2) {
+				// extras: a jail (or a chest) took them, the perk gave new ones, and the old ones came back (user,
+				// 2026-12-08). No extra-data list = plain copies only; worn ones keep their ExtraWorn.
+				p->RemoveItem(weapon, n - 2, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+				logger::info("hammerfist: {} extra Hammerfist(s) removed", n - 2);
 			}
 		}
 	}
