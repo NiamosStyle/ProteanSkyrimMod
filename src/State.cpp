@@ -16,7 +16,7 @@ namespace protean
 	{
 		constexpr std::uint32_t kUniqueId = 'PRTN';
 		constexpr std::uint32_t kRecord = 'STAT';
-		constexpr std::uint32_t kVersion = 31;  // 3 to 16 are still read
+		constexpr std::uint32_t kVersion = 32;  // 3 to 16 are still read
 
 		template <class T>
 		void Put(SKSE::SerializationInterface* a, const T& v)
@@ -284,6 +284,7 @@ namespace protean
 			PutLook(a, s.truth);
 			Put(a, s.truthId);
 			Put<std::uint8_t>(a, s.apexFactionsCleared ? 1 : 0);
+			Put<std::int8_t>(a, s.consumeWear);
 			logger::info("co-save written: {} known form(s), active '{}'", s.known.size(), s.active);
 		}
 
@@ -556,6 +557,9 @@ namespace protean
 							}
 							if (std::uint8_t cleared = 0; version >= 31 && Get(a, cleared)) {
 								s.apexFactionsCleared = cleared != 0;
+							}
+							if (std::int8_t wear = -1; version >= 32 && Get(a, wear)) {
+								s.consumeWear = wear < 0 ? -1 : (wear ? 1 : 0);
 							}
 						}
 					}

@@ -20,6 +20,9 @@ namespace protean::Face
 	// A person was consumed (Borrowed Visage): with a_wear the face goes on now (a_free: no Stamina, Assassin; too
 	// tired, it is only kept); otherwise it is kept for the Stolen Face power.
 	void FromBody(RE::Actor* a_body, bool a_wear, bool a_free, bool a_witnessed);
+	// Consuming a person puts their face on at once: this save's choice on the Protean page if one was made, else
+	// [Face] WearOnConsume (requests from players, 2026-12). Off: FromBody keeps the face for Stolen Face.
+	bool WearOnConsume();
 
 	// The Stolen Face power was cast: wear the banked face, or put the player's own back.
 	void OnPower();

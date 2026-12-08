@@ -336,7 +336,7 @@ namespace protean::Consume
 				Calm(a_p);
 			}
 			if (person && Evolve::Has("borrowed_visage")) {
-				Face::FromBody(body, !m.animal, m.silent || m.stealth, !m.seen.empty());
+				Face::FromBody(body, !m.animal && Face::WearOnConsume(), m.silent || m.stealth, !m.seen.empty());
 			}
 			if (person) {
 				Evolve::OnRenowned(body);

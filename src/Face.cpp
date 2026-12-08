@@ -30,6 +30,7 @@ namespace protean::Face
 		float g_range{ 3000.0f };        // [Face] WitnessRange, game units
 		bool  g_enabled{ true };         // [Face] Enabled
 		bool  g_useFaceModel{ true };    // [Face] UseFaceModel: wear a named NPC's finished head model (overhauls)
+		bool  g_wearOnConsume{ true };   // [Face] WearOnConsume: a consumed person's face goes on at once (the starting value)
 
 		RE::PlayerCharacter* Player() { return RE::PlayerCharacter::GetSingleton(); }
 
@@ -50,6 +51,8 @@ namespace protean::Face
 					g_menuTakeOff = line.size() > 14 && line[14] == '1';
 				} else if (inSection && line.starts_with("UseFaceModel=")) {
 					g_useFaceModel = line.size() > 13 && line[13] == '1';
+				} else if (inSection && line.starts_with("WearOnConsume=")) {
+					g_wearOnConsume = line.size() > 14 && line[14] == '1';
 				} else if (inSection && line.starts_with("JoinFactions=")) {
 					g_joinFactions = line.size() > 13 && line[13] == '1';
 				} else if (inSection && line.starts_with("WitnessRange=")) {
@@ -1442,6 +1445,12 @@ namespace protean::Face
 		Dump();
 	}
 
+	bool WearOnConsume()
+	{
+		const auto& s = State::Get();
+		return s.consumeWear >= 0 ? s.consumeWear == 1 : g_wearOnConsume;
+	}
+
 	void FromBody(RE::Actor* a_body, bool a_wear, bool a_free, bool a_witnessed)
 	{
 		auto* p = Player();
@@ -1468,7 +1477,7 @@ namespace protean::Face
 			p->AddSpell(fp);
 		}
 		Shift::Notify(std::format("You keep the face of {}. Cast Stolen Face in your own form to wear it.", npc->GetName()));
-		logger::info("face: '{}' {:08X} kept ({})", npc->GetName(), npc->GetFormID(), a_wear ? "too tired to wear it" : "animal form");
+		logger::info("face: '{}' {:08X} kept ({})", npc->GetName(), npc->GetFormID(), a_wear ? "too tired to wear it" : "not worn: animal form, or WearOnConsume off");
 	}
 
 	void SetIgnoreFaceFiles(bool a_on)

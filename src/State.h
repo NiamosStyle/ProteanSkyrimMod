@@ -65,6 +65,7 @@ namespace protean
 		bool                   consumeLoot{ false };     // the Protean page's "Take the loot when consuming"
 		bool                   consumeAsk{ true };       // the Protean page's "Ask first" (Loot / Consume / Cancel, own form)
 		bool                   stealthLoot{ true };      // the Protean page's "Stealth Consume takes the loot"
+		std::int8_t            consumeWear{ -1 };        // the page's "Wear the face ...": -1 none chosen ([Face] WearOnConsume), 0/1 (co-save 32)
 		float                  carapaceMagicApplied{ 0.0f };  // MagicResist Subtle Carapace added now (co-save 27)
 		std::set<std::string>  renowned;                 // renowned people consumed (Registry::Renowned's matches)
 

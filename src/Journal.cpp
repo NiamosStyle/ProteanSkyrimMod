@@ -10,6 +10,7 @@
 
 #include "Evolve.h"
 #include "Registry.h"
+#include "Face.h"
 #include "State.h"
 
 #include <SKSEMenuFramework.h>
@@ -41,6 +42,8 @@ namespace protean::Journal
 		std::atomic<int>  g_askSet{ -1 };
 		std::atomic<bool> g_stealthLoot{ true };  // the same for "Stealth Consume takes the loot"
 		std::atomic<int>  g_stealthLootSet{ -1 };
+		std::atomic<bool> g_wear{ true };  // the same for "Wear the face of a person you consume"
+		std::atomic<int>  g_wearSet{ -1 };
 
 		void __stdcall Render()
 		{
@@ -76,6 +79,14 @@ namespace protean::Journal
 			}
 			ui::TextWrapped("%s", "Assassin's power: on, everything a sneak kill carries goes into your inventory. Off, the "
 			                      "switch above decides, as for any body.");
+			const int wearPending = g_wearSet.load();
+			bool      wear = wearPending >= 0 ? wearPending == 1 : g_wear.load();
+			if (ui::Checkbox("Wear the face of a person you consume", &wear)) {
+				g_wearSet = wear ? 1 : 0;
+			}
+			ui::TextWrapped("%s", "On, their face goes on at once (in your own form). Off, it is kept: cast Stolen Face "
+			                      "when you want to wear it. Saved with this character; new characters start from "
+			                      "WearOnConsume in Protean.ini.");
 			ui::SeparatorText("Bodies consumed");
 			ui::TextWrapped("%s", "Every body gives Evolution Points by its size: small creatures 1, people and middling animals 2, "
 			                      "large creatures 3, giants and mammoths 5. Each perk point needs one more than the last. "
@@ -147,6 +158,11 @@ namespace protean::Journal
 			logger::info("menu: Stealth Consume takes the loot {}", s.stealthLoot ? "on" : "off");
 		}
 		g_stealthLoot = s.stealthLoot;
+		if (const int set = g_wearSet.exchange(-1); set >= 0) {
+			s.consumeWear = static_cast<std::int8_t>(set);
+			logger::info("menu: wear the face of a person consumed {}", set ? "on" : "off");
+		}
+		g_wear = Face::WearOnConsume();
 		static float tick = 0.0f;
 		if ((tick -= a_delta) <= 0.0f) {
 			tick = 0.5f;
