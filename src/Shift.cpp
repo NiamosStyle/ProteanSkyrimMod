@@ -311,7 +311,19 @@ namespace protean::Shift
 					// attacking on sight, for example Alva and Brutius in Morthal (2026-11-14, found live: ending their combat
 					// did not hold, the game's own "pay the fine" did). Paying wipes the record; what the player owed before
 					// the change is put back, so it is not paid off with it.
+					// the game's "pay" takes the gold of the bounty still owed, the earlier one: it is given back (1.5.97 test,
+					// 2026-12-08: 125 gold gone with each change back)
+					auto*      pc = RE::PlayerCharacter::GetSingleton();
+					const auto goldBefore = pc ? pc->GetGoldAmount() : 0;
 					f->PlayerPayCrimeGold(false, false);
+					if (const auto taken = pc ? goldBefore - pc->GetGoldAmount() : 0; taken > 0) {
+						if (auto* gold = RE::TESForm::LookupByID<RE::TESBoundObject>(0xF)) {
+							pc->AddObjectToContainer(gold, nullptr, taken, nullptr);
+						}
+						logger::info("  {} gold the game took for the fine given back", taken);
+						// said on screen, after the game's own "gold removed": players do not know their gold to the coin
+						Notify(std::format("{} gold returned: the bounty was cleared, not paid.", taken));
+					}
 					if (sv > 0) {
 						f->ModCrimeGold(sv, true);
 					}
