@@ -4,7 +4,7 @@ Become a shapeshifter for Skyrim SE **1.7.104**. Consume the dead to grow strong
 you have consumed, steal the faces of the people you devour, and grow claws, blades and tendrils from your own
 flesh. Inspired by the Prototype games.
 
-Version **1.1.5**. 35 animal forms, 21 perks in three branches, 5 weapons.
+Version **1.2.0**. 35 animal forms, 21 perks in three branches, 5 weapons.
 
 ## How to start
 
@@ -82,7 +82,8 @@ Most weapons and powers cost Stamina. Protean is built around keeping your Stami
 
 ## Requirements
 
-- Skyrim SE **1.7.104** (the version Protean is built and tested on) or **1.6.1170** (tested too)
+- Skyrim SE **1.7.104** (the version Protean is built and tested on), **1.6.1170** or **1.5.97** (both tested too; on
+  1.5.97 use SKSE 2.0.20, the SE (1.5.97) Address Library and the "Custom Skills Framework for 1.5.97" file)
 - SKSE64, including its Scripts folder (face stealing uses SKSE's script functions; if another mod overwrites
   SKSE's `Game.pex` or `Actor.pex`, Protean warns you on screen)
 - Address Library for SKSE Plugins

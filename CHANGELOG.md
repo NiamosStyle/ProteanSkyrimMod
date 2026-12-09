@@ -1,6 +1,6 @@
 # Protean changelog
 
-## Unreleased
+## 1.2.0
 
 **New**
 - **Choose whether a consumed person's face goes on.** A new switch, "Wear the face of a person you consume", in the
