@@ -20,6 +20,10 @@ sections below describe the mod as it was on their date; where a rule has since 
 
 ## Open items
 
+**Albino spider listed as a form (user, 2026-12-08): left out of every version on purpose, but still listed in
+data/creatures.json (nothing marks it off), docs/creature-table.md and tools/build_plugin.py DIET.** A tool reading
+creatures.json took it for a 36th form. Mark it disabled (or drop it) in those lists; the README already says 35.
+
 **Stolen Face + jail (user, 2026-12-08, 1.5.97 with Portal Spheres' jail escape): "some weirdness"; details not
 written down yet.** Ask the user what happened before looking.
 

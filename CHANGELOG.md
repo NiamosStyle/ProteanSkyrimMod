@@ -14,10 +14,18 @@
   work together.
 - **No more extra flesh weapons after jail.** Jail (or a chest) took the Blade, Hammerfists, Shield or claws, Protean
   grew new ones, and the old ones came back too. Extras are now removed; the ones you have equipped stay in your hands.
+- **Changing back no longer charges you for an old bounty (1.5.97).** On 1.5.97, clearing an animal's or a stolen
+  face's bounty also charged the gold of any bounty you already owed in that hold (the game's "pay the fine" took it).
+  The gold is now given back at once, with a message saying so; the old bounty stays as it was.
+- **Consumed guards and bandits stay gone.** Bodies the game spawns from a leveled list (most guards, bandit camps,
+  dungeon enemies) came back, lying where they died, after loading a save. Protean now remembers the bodies it
+  consumed and hides them again; one that is alive again (the area reset) is forgotten.
 
 **Skyrim SE 1.5.97**
-- Partly tested on 1.5.97 (needs the "Custom Skills Framework for 1.5.97" file): the Strange Mound, buying perks, the
-  Shield, stealing faces, shifting, double jump, speed and gliding work. Testing continues before it is announced.
+- Works on 1.5.97 (needs the "Custom Skills Framework for 1.5.97" file). Every feature was tested there: the Strange
+  Mound, buying perks, every animal form and its attacks, claws, Blade, Hammerfists, Shield (melee, arrows, spells),
+  Tendril, Devastator, Regeneration, Metamorphosis, stealing faces, Keen, Inconspicuous, Assassin, Stealth Consume,
+  Apex Call and kin aura, double jump, speed and gliding, and save/load.
 
 **Note**
 - Saves made with this version keep a little more Protean data. Protean 1.1.5 and older cannot read it: keep the
