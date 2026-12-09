@@ -31,6 +31,7 @@ namespace protean::Consume
 	[[nodiscard]] bool OnAnimalActivate();             // animal form, Activate pressed: true = a body in reach is taken
 	void               OnFrame(RE::PlayerCharacter* a_p, float a_delta);
 	void               Cancel();                       // a load
+	void               OnGameLoaded();                 // consumed bodies a load turned back on: hidden again
 	[[nodiscard]] bool Busy();                         // a body is being consumed
 	bool               Nearest();                      // dev: consume the nearest body, no warning
 	void               Install();                      // the hit watcher Stealth Consume needs

@@ -367,6 +367,12 @@ namespace protean::Consume
 				}
 			}
 			body->Disable();
+			// a body a plugin placed from a leveled list (most guards, bandit camps, dungeons) is rebuilt when it loads again,
+			// and the rebuild drops the disabled flag the save kept (1.5.97, 2026-12-08); ObjectSink hides it again. A body the
+			// game made (FF...) stays disabled on its own
+			if (!body->IsDynamicForm()) {
+				s.consumedBodies.insert(body->GetFormID());
+			}
 		}
 
 		RE::FormID g_loot{ 0 };  // a body the player chose to loot: its activation comes back through the hook
@@ -501,6 +507,38 @@ namespace protean::Consume
 				}
 				logger::info("kill: '{}' {:08X}", a_event->actorDying->GetName(), a_event->actorDying->GetFormID());
 				SKSE::GetTaskInterface()->AddTask([] { Evolve::AddBoost(); });
+				return RE::BSEventNotifyControl::kContinue;
+			}
+		};
+
+		// a consumed body that comes back with its 3D: hidden again while it is still dead; alive, the cell was reset and it
+		// is a new person, so it is forgotten
+		class ObjectSink : public RE::BSTEventSink<RE::TESObjectLoadedEvent>
+		{
+		public:
+			RE::BSEventNotifyControl ProcessEvent(const RE::TESObjectLoadedEvent* a_event, RE::BSTEventSource<RE::TESObjectLoadedEvent>*) override
+			{
+				if (!a_event || !a_event->loaded || !State::Get().consumedBodies.contains(a_event->formID)) {
+					return RE::BSEventNotifyControl::kContinue;
+				}
+				const RE::FormID id = a_event->formID;
+				SKSE::GetTaskInterface()->AddTask([id] {
+					auto& bodies = State::Get().consumedBodies;
+					if (!bodies.contains(id)) {
+						return;
+					}
+					auto* a = RE::TESForm::LookupByID<RE::Actor>(id);
+					if (!a) {
+						return;
+					}
+					if (!a->IsDead()) {
+						bodies.erase(id);
+						logger::info("consume: '{}' {:08X} is alive again (the cell was reset): forgotten", a->GetName(), id);
+					} else if (!a->IsDisabled()) {
+						a->Disable();
+						logger::info("consume: '{}' {:08X} came back after a load: hidden again", a->GetName(), id);
+					}
+				});
 				return RE::BSEventNotifyControl::kContinue;
 			}
 		};
@@ -655,10 +693,32 @@ namespace protean::Consume
 		g_stealthWas = false;
 	}
 
+	void OnGameLoaded()
+	{
+		// the sink sees bodies whose 3D loads later; this catches any that loaded before the co-save was read
+		auto& bodies = State::Get().consumedBodies;
+		std::size_t hidden = 0;
+		for (auto it = bodies.begin(); it != bodies.end();) {
+			auto* a = RE::TESForm::LookupByID<RE::Actor>(*it);
+			if (a && !a->IsDead()) {
+				it = bodies.erase(it);
+				continue;
+			}
+			if (a && !a->IsDisabled()) {
+				a->Disable();
+				++hidden;
+			}
+			++it;
+		}
+		logger::info("consume: {} consumed bod(ies) remembered, {} hidden again at the load", bodies.size(), hidden);
+	}
+
 	void Install()
 	{
 		static HitSink sink;
 		static DeathSink deaths;
+		static ObjectSink objects;
+		RE::ScriptEventSourceHolder::GetSingleton()->AddEventSink<RE::TESObjectLoadedEvent>(&objects);
 		RE::ScriptEventSourceHolder::GetSingleton()->AddEventSink<RE::TESHitEvent>(&sink);
 		RE::ScriptEventSourceHolder::GetSingleton()->AddEventSink<RE::TESDeathEvent>(&deaths);
 	}

@@ -68,6 +68,7 @@ namespace protean
 		std::int8_t            consumeWear{ -1 };        // the page's "Wear the face ...": -1 none chosen ([Face] WearOnConsume), 0/1 (co-save 32)
 		float                  carapaceMagicApplied{ 0.0f };  // MagicResist Subtle Carapace added now (co-save 27)
 		std::set<std::string>  renowned;                 // renowned people consumed (Registry::Renowned's matches)
+		std::set<RE::FormID>   consumedBodies;           // consumed bodies a plugin placed: the game turns some back on at a load (co-save 33)
 
 		// Face stealing. The face of the last corpse copied is "banked" (one at a time) and can be put on and
 		// taken off with the Stolen Face power. The player's own look is kept here while a stolen one is worn.

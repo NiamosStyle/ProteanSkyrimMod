@@ -16,7 +16,7 @@ namespace protean
 	{
 		constexpr std::uint32_t kUniqueId = 'PRTN';
 		constexpr std::uint32_t kRecord = 'STAT';
-		constexpr std::uint32_t kVersion = 32;  // 3 to 16 are still read
+		constexpr std::uint32_t kVersion = 33;  // 3 to 16 are still read
 
 		template <class T>
 		void Put(SKSE::SerializationInterface* a, const T& v)
@@ -285,7 +285,11 @@ namespace protean
 			Put(a, s.truthId);
 			Put<std::uint8_t>(a, s.apexFactionsCleared ? 1 : 0);
 			Put<std::int8_t>(a, s.consumeWear);
-			logger::info("co-save written: {} known form(s), active '{}'", s.known.size(), s.active);
+			Put<std::uint32_t>(a, static_cast<std::uint32_t>(s.consumedBodies.size()));
+			for (const auto id : s.consumedBodies) {
+				PutForm(a, id);
+			}
+			logger::info("co-save written: {} known form(s), active '{}', {} consumed bod(ies) kept hidden", s.known.size(), s.active, s.consumedBodies.size());
 		}
 
 		void OnLoad(SKSE::SerializationInterface* a)
@@ -561,11 +565,18 @@ namespace protean
 							if (std::int8_t wear = -1; version >= 32 && Get(a, wear)) {
 								s.consumeWear = wear < 0 ? -1 : (wear ? 1 : 0);
 							}
+							if (std::uint32_t bodies = 0; version >= 33 && Get(a, bodies) && bodies <= 1000000) {
+								for (std::uint32_t i = 0; i < bodies; ++i) {
+									if (const auto id = GetForm(a); id != 0) {  // 0: its plugin is gone
+										s.consumedBodies.insert(id);
+									}
+								}
+							}
 						}
 					}
 				}
 			}
-			logger::info("co-save read: {} known form(s), active '{}'", s.known.size(), s.active);
+			logger::info("co-save read: {} known form(s), active '{}', {} consumed bod(ies) kept hidden", s.known.size(), s.active, s.consumedBodies.size());
 		}
 
 		void OnRevert(SKSE::SerializationInterface*)

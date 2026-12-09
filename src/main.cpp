@@ -187,6 +187,7 @@ namespace
 				protean::Stalker::OnGameLoaded();
 				protean::Skills::OnGameLoaded();
 				protean::Mound::OnGameLoaded();
+				protean::Consume::OnGameLoaded();
 				protean::Registry::Get().SettleDials(protean::State::Get().dialDefaults);
 				protean::Wear::OnGameLoaded();
 				protean::Claws::Sync();
